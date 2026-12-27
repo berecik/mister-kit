@@ -20,5 +20,18 @@ QUARTUS_IMAGE = theypsilon/quartus-lite-c5:17.0.2
 SIM_EXCLUDE = rtl/pll.v
 # extra Verilator options (-GPARAM=value, --public-flat-rw, ...)
 SIM_VFLAGS =
+# more sources outside rtl/*.sv, rtl/*.v, sim/*.sv and sim/gen/*.v (rtl/tape/tape.sv ...)
+SIM_EXTRA =
 # extra options of "make lint" (-Wno-WIDTHTRUNC, -Wwarn-UNUSEDSIGNAL, ...)
 LINT_EXTRA =
+
+# Optional, for a core with a test bench or a release repository of its own (leave out for the defaults):
+#   CORE_HELP = ...                a line shown first by "make help": what is different in this core
+#   SIM_TB = sim/tb.cpp            the C++ test bench
+#   SIM_DEPS_EXTRA =               more files the simulator depends on
+#   TRACE_VFLAGS =                 extra Verilator options of the build with waveforms
+#   TEST_CMD = ...                 what "make test" runs (default: pytest in sim/)
+#   RUN_CMD = ...                  what "make run" runs (default: the simulator with --window)
+#   WAVE_CMD = ...                 what "make wave" runs before the viewer opens sim/out/wave.fst
+#   RELEASE_REPO = ../Name_MiSTer  folder of the public repository that gets releases/ and db.json
+#   DB_SCRIPTS = a.sh b.sh         scripts listed in db.json for the Scripts menu (default: get_*.sh)

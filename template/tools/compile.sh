@@ -6,6 +6,9 @@
 # computer over ssh and the result is fetched back: for computers that cannot run Quartus (a Mac, an ARM board).
 # Shared by all cores (change it in mister-kit and run mister-sync).
 . "$(dirname "$0")/common.sh"
+# a released file is never replaced, so a date that is already released is refused before the long compilation
+D="${1:-$(date +%Y%m%d)}"
+[ -e "$REL/releases/${NAME}_$D.rbf" ] && { echo "${NAME}_$D.rbf is already released: build with a new date (make build DATE=YYYYMMDD)"; exit 1; }
 B="$HOME/.cache/$LOWER-build"; mkdir -p "$P/build/reports" "$B"
 N="$LOWER-compile"
 SRC="--exclude db --exclude incremental_db --exclude output_files --exclude build_id.v"
@@ -38,7 +41,7 @@ if [ $W != 0 ]; then
 	grep -a -E "^Error" "$P/build/compile.log" | head -20
 	exit $W
 fi
-OUT="$P/build/${NAME}_${1:-$(date +%Y%m%d)}.rbf"
+OUT="$P/build/${NAME}_$D.rbf"
 cp "$B/output_files/$NAME.rbf" "$OUT" || exit 1
 echo "Compiled$WHERE in $(( $(date +%s) - START )) s: $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes)"
 exec "$P/tools/report.sh"

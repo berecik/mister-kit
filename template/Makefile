@@ -15,20 +15,26 @@ KIT ?= $(HOME)/dev/mister-kit
 CODE := $(shell command -v code 2>/dev/null || ls '/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' 2>/dev/null)
 DEBUGGER = $(if $(shell command -v gdb 2>/dev/null),gdb --args,lldb --)
 MS ?= 200
-SIM_RTL = $(filter-out $(SIM_EXCLUDE), $(sort $(wildcard rtl/*.sv rtl/*.v sim/gen/*.v sim/*.sv sim/*.v) $(SIM_GEN)))
+# what a core with a test bench of its own may set in core.mk
+SIM_TB ?= sim/tb.cpp
+TEST_CMD ?= python3 -m pytest -q sim $(if $(T),-k $(T))
+RUN_CMD ?= $(SIM) --window $(ARGS)
+WAVE_CMD ?= $(SIMT) --fst sim/out/wave.fst --png sim/out/wave.png --ms $(MS) $(ARGS)
+SIM_RTL = $(filter-out $(SIM_EXCLUDE), $(sort $(wildcard rtl/*.sv rtl/*.v sim/gen/*.v sim/*.sv sim/*.v) $(SIM_EXTRA) $(SIM_GEN)))
 SDL := $(shell pkg-config --exists sdl2 2>/dev/null && echo 1)
 VROOT := $(shell verilator --getenv VERILATOR_ROOT 2>/dev/null)
 CXX_SIM = -std=c++20 -I$(CURDIR)/sim/lib -DCLK_HZ=$(CLK_HZ) $(if $(SDL),-DWITH_SDL $(shell pkg-config --cflags sdl2))
 LD_SIM = -lz $(if $(SDL),$(shell pkg-config --libs sdl2))
 VFLAGS = --cc --exe --build -j $(J) --x-assign fast --x-initial fast -Wno-fatal -Wno-lint -Wno-style --top-module $(TOP) $(SIM_VFLAGS)
-SIM_DEPS = $(SIM_RTL) $(wildcard sim/*.cpp sim/*.h sim/lib/*.h rtl/*.hex rtl/*.mem) core.mk Makefile
+SIM_DEPS = $(SIM_RTL) $(wildcard sim/*.cpp sim/*.h sim/lib/*.h rtl/*.hex rtl/*.mem) $(SIM_DEPS_EXTRA) core.mk Makefile
 # strict, but without the warnings that ordinary FPGA style always gives; LINT_EXTRA in core.mk adds or removes some
 LINT_FLAGS = -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-PROCASSINIT -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM $(LINT_EXTRA)
 SIM = sim/obj_dir/sim
 SIMT = sim/obj_trace/sim
-export NAME TOP CLK_HZ GITHUB MENU_DIR MISTER QUARTUS_IMAGE BUILD_HOST
+export NAME TOP CLK_HZ GITHUB MENU_DIR MISTER QUARTUS_IMAGE BUILD_HOST RELEASE_REPO DB_SCRIPTS
 
 help:
+	@$(if $(CORE_HELP),echo "$(NAME): $(CORE_HELP)",true)
 	@echo "$(NAME) - MiSTer core. On this computer:"
 	@echo "  make sim              build the simulator ($(SIM))"
 	@echo "  make test [T=name]    run the simulator tests (pytest; pictures in sim/out/)"
@@ -55,25 +61,25 @@ help:
 
 sim: $(SIM)
 $(SIM): $(SIM_DEPS)
-	verilator $(VFLAGS) -O3 -CFLAGS "-O3 $(NATIVE) $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_dir -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
+	verilator $(VFLAGS) -O3 -CFLAGS "-O3 $(NATIVE) $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_dir -o sim $(SIM_RTL) $(CURDIR)/$(SIM_TB)
 	@$(MAKE) -s compile_commands.json
 # with waveforms and symbols for gdb (about half the speed)
 $(SIMT): $(SIM_DEPS)
-	verilator $(VFLAGS) -O3 --trace-fst -CFLAGS "-O1 -g $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_trace -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
+	verilator $(VFLAGS) -O3 --trace-fst $(TRACE_VFLAGS) -CFLAGS "-O1 -g $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_trace -o sim $(SIM_RTL) $(CURDIR)/$(SIM_TB)
 
 # for clangd, CLion and VS Code: how the test bench is compiled
 compile_commands.json: core.mk Makefile
-	@printf '[{"directory": "%s", "file": "sim/tb.cpp", "command": "g++ %s -Isim/obj_dir -I%s/include -I%s/include/vltstd -c sim/tb.cpp"}]\n' "$(CURDIR)" "$(subst ",\",$(CXX_SIM))" "$(VROOT)" "$(VROOT)" > $@
+	@printf '[{"directory": "%s", "file": "$(SIM_TB)", "command": "g++ %s -Isim/obj_dir -I%s/include -I%s/include/vltstd -c $(SIM_TB)"}]\n' "$(CURDIR)" "$(subst ",\",$(CXX_SIM))" "$(VROOT)" "$(VROOT)" > $@
 
 test: $(SIM)
-	python3 -m pytest -q sim $(if $(T),-k $(T))
+	$(TEST_CMD)
 
 run: $(SIM)
-	$(SIM) --window $(ARGS)
+	$(RUN_CMD)
 
 wave: $(SIMT)
 	@mkdir -p sim/out
-	$(SIMT) --fst sim/out/wave.fst --png sim/out/wave.png --ms $(MS) $(ARGS)
+	$(WAVE_CMD)
 	@if [ "$$TERM_PROGRAM" = vscode ] && [ -n "$(CODE)" ]; then "$(CODE)" sim/out/wave.fst; \
 	elif command -v surfer >/dev/null; then surfer sim/out/wave.fst & \
 	elif command -v gtkwave >/dev/null; then gtkwave sim/out/wave.fst $(wildcard sim/wave.gtkw) >/dev/null 2>&1 & \

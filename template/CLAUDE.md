@@ -8,8 +8,8 @@ Made from `~/dev/mister-kit` (skeleton, shared tools, lessons from the earlier c
   The simulator runs the machine only, so everything worth testing belongs in `rtl/`.
 - `core.mk`: name, top module, clock, GitHub id. `files.qip`: every source for Quartus, added by hand.
 - `sim/tb.cpp` + `sim/test_*.py`: test bench and tests of this core. `tools/live_test.sh`: test on the MiSTer.
-- Shared, do not edit here (change in mister-kit, then `mister-sync --apply`): `Makefile`, `tools/` except
-  `live_test.sh`, `sim/lib/`, `sys/`.
+- Shared, do not edit here (change in mister-kit, then `make sync-apply`): `Makefile`, `tools/` except
+  `live_test.sh`, `.vscode/` except `launch.json`, `sim/lib/`, `sys/`.
 
 ## Daily commands (`make help` lists all)
 `make test` (simulator, pytest) · `make run` (window) · `make wave MS=200` (waveforms) · `make lint` ·

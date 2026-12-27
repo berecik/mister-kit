@@ -6,11 +6,11 @@
 . "$(dirname "$0")/common.sh"
 RBF="${1:-$(ls -t "$P"/build/"$NAME"_*.rbf 2>/dev/null | head -1)}"
 [ -f "$RBF" ] || { echo "No build to release: make build"; exit 1; }
-F="$(basename "$RBF")"; mkdir -p "$P/releases"
-if [ -e "$P/releases/$F" ]; then
-	cmp -s "$RBF" "$P/releases/$F" || { echo "releases/$F exists and differs: a released file is never replaced. Build with a new date."; exit 1; }
+F="$(basename "$RBF")"; mkdir -p "$REL/releases"
+if [ -e "$REL/releases/$F" ]; then
+	cmp -s "$RBF" "$REL/releases/$F" || { echo "releases/$F exists and differs: a released file is never replaced. Build with a new date."; exit 1; }
 else
 	"$P/tools/report.sh" >/dev/null 2>&1; [ $? = 3 ] && { echo "The last compilation does not meet timing: not released."; exit 3; }
-	cp "$RBF" "$P/releases/$F"
+	cp "$RBF" "$REL/releases/$F"
 fi
-python3 "$P/tools/make_db.py" && echo "Released: releases/$F. Now test it on the MiSTer, commit and push."
+REL="$REL" DB_SCRIPTS="$DB_SCRIPTS" python3 "$P/tools/make_db.py" && echo "Released: $REL/releases/$F. Now test it on the MiSTer, commit and push."

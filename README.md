@@ -21,6 +21,7 @@ core that works from the first minute, a simulator library, and tools to compile
 | `bin/mister-new` | makes a new core from `template/` (renames everything, optional parts, `git init`) |
 | `bin/mister-sync` | brings the shared files of a core up to date with the kit |
 | `bin/mister-doctor` | checks the tools, the docker images and the MiSTer |
+| `bin/mister-vscode` | prepares Visual Studio Code: extensions and the kit's tasks in every window |
 | `template/` | the skeleton: a complete core called MyCore; it can be tested in place (`cd template && make test`) |
 | `parts/` | T80 (Z80), SDRAM controller with its simulator model: see [parts/README.md](parts/README.md) |
 | `docs/LESSONS.md` | [what the earlier cores taught](docs/LESSONS.md) |
@@ -70,26 +71,51 @@ never when timing is not met) and writes `db.json` for the MiSTer Downloader.
 
 ## Editor
 
-**Recommended: Visual Studio Code** (`sudo pacman -S code`). The work is mostly SystemVerilog with a C++ test
-bench, Python tests and waveforms, and VS Code is the editor where all four are well served for free:
-SystemVerilog with Verilator lint as you type (`mshr-h.veriloghdl`), C++ through clangd (the kit writes
-`compile_commands.json`), pytest in the test panel, waveforms inside the editor (`lramseyer.vaporview` opens
-`sim/out/wave.fst`), a debugger for the test bench (`vadimcn.vscode-lldb`), and every `make` target as a task
-(Ctrl+Shift+B = Quartus build, "Run Test Task" = simulator tests). The skeleton carries this setup in `.vscode/`;
-VS Code offers to install the recommended extensions when the folder is opened. For a SystemVerilog formatter and
-go-to-definition add Verible: `yay -S verible-bin`.
+**Recommended: Visual Studio Code.** The work is mostly SystemVerilog with a C++ test bench, Python tests and
+waveforms, and VS Code is the editor where all four are well served for free. `bin/mister-vscode` prepares it on
+a computer (run it once, and again after an update of the kit):
 
-*The `.vscode/` files were written by hand and checked as valid JSON, but not tried in VS Code itself.*
+- installs the extensions: SystemVerilog with Verilator lint as you type (`mshr-h.veriloghdl`), C++ through
+  clangd (`llvm-vs-code-extensions.vscode-clangd`; the kit writes `compile_commands.json`), Python with pytest in
+  the test panel (`ms-python.python`, `ms-python.debugpy`), a debugger for the test bench (`vadimcn.vscode-lldb`),
+  waveforms inside the editor (`lramseyer.vaporview`);
+- adds three tasks that are there in every window: **MiSTer kit: new core** (asks for the name and the parts,
+  then opens the new core), **MiSTer kit: check this computer**, **MiSTer kit: open the kit**.
+
+Every core carries its own setup in `.vscode/`: every `make` target is a task (Terminal > Run Task, or F1 and
+"Tasks: Run Task"), grouped as `sim:`, `Quartus:`, `MiSTer:`, `release:`, `kit:`. Ctrl+Shift+B builds the
+simulator, "Run Test Task" runs the simulator tests; errors of Verilator and of the C++ compiler land in the
+Problems panel. F5 debugs the test bench. `make wave` run from a task opens the waveforms in VaporView.
+Your `settings.json` and key bindings are not touched.
+
+For a SystemVerilog formatter and go-to-definition add Verible (`yay -S verible-bin`, on a Mac
+`brew install chipsalliance/verible/verible`).
+
+## More than one computer
+
+The kit works on Linux and on macOS. Quartus needs an x86-64 computer, so a Mac or an ARM board sends the
+compilation to one: put the ssh name of that computer in `~/.config/mister-kit/local.mk`:
+
+    BUILD_HOST = paul
+
+`make build` then copies the sources there, runs Quartus in its docker and fetches the `.rbf` and the reports
+back; everything else (simulator, tests, the MiSTer) runs on the computer you sit at. The same file can hold
+`KIT = folder` when mister-kit is not in `~/dev/mister-kit`. On a Mac: `brew install verilator sdl2 pkgconf`,
+`python3 -m pip install --user --break-system-packages pytest`; `bin/mister-doctor` lists what is missing.
 
 **If you prefer to stay in JetBrains: CLion.** It debugs the C++ test bench best (open the folder; it reads
 `compile_commands.json`), runs Makefile targets from the gutter and has Python through a plugin. Its weak side
 is SystemVerilog: there is no built-in support, only a plugin for highlighting, or Verible through the LSP4IJ
 plugin; waveforms stay in GTKWave. PyCharm and RustRover add nothing for this work.
 
-## The four earlier cores
+## Cores older than the kit
 
-They keep their own scripts and are not touched by the kit. Moving one over means: add `core.mk`, take
-`Makefile`, `tools/` and `sim/lib/` (`mister-sync --apply`), and port its test bench to `mister_sim.h`.
+Elwro 800 uses the kit since 2026-12-27; Z88, CA80 and MERA-400 keep their own scripts. Moving one over does not
+need a new test bench: add `core.mk`, take `Makefile`, `tools/`, `sim/lib/` and `.vscode/`
+(`mister-sync --apply`), and name the old test bench and test runner in `core.mk` (`SIM_TB`, `TEST_CMD`,
+`RUN_CMD`, `WAVE_CMD`, `SIM_EXTRA`, `SIM_DEPS_EXTRA`; rules for generated sources and small test benches go to
+`sim/gen.mk`). A core whose releases live in a separate public repository sets `RELEASE_REPO` and `DB_SCRIPTS`.
+`core.mk` of the skeleton lists all of these.
 
 ## Tested
 
@@ -100,4 +126,10 @@ against a stand-in for the MiSTer (they refuse while another core runs), and the
 On the real MiSTer (2026-12-27): `make status`, `deploy`, `shot`, `keys`, `menu` and `make live` with the skeleton
 (3 checks of the debug strip in screenshots passed; the square moved with the arrow keys). Sound was not listened to.
 Not tested on the MiSTer: `make put`, loading a file through the OSD menu, boot.rom.
-Not tested at all: the `.vscode/` setup inside VS Code, `db.json` with a real GitHub repository and the Downloader.
+On a Mac (rachel, 2026-12-27): `mister-doctor`, `mister-new --with t80,sdram` (GHDL in docker under emulation),
+the 8 tests, lint, `make status`, and `make build` through `BUILD_HOST` (the copy, Quartus on paul, the fetch and
+the report worked; Quartus itself found nothing to recompile, because paul had compiled the same sources before).
+VS Code: the extensions installed on both computers; on paul the task list was seen in VS Code (all tasks of the
+skeleton and the three user tasks). Not tried: running the tasks and the debugger from inside VS Code, VS Code on
+the Mac beyond installing the extensions, `make run` and `make debug` on the Mac.
+Not tested at all: `db.json` with a real GitHub repository and the Downloader.
