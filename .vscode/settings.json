@@ -1,0 +1,14 @@
+{
+	"files.exclude": {
+		"**/obj_dir": true,
+		"**/obj_trace": true,
+		"**/__pycache__": true,
+		"**/.pytest_cache": true
+	},
+	"search.exclude": {
+		"template/sys": true,
+		"template/build": true
+	},
+	"makefile.configureOnOpen": false,
+	"C_Cpp.intelliSenseEngine": "disabled"
+}

@@ -6,6 +6,8 @@
 #   --github  repository for db.json (default: berecik/NAME_MiSTer)
 #   --with    parts to copy from mister-kit/parts: t80 (Z80 CPU), sdram (SDRAM controller and its simulator model)
 K="$(cd "$(dirname "$0")/.." && pwd)"
+# sed -i that works with GNU sed and with the sed of macOS
+sedi() { e="$1"; shift; for sf in "$@"; do sed "$e" "$sf" > "$sf.sedi" && cat "$sf.sedi" > "$sf"; rm -f "$sf.sedi"; done; }
 usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 NAME=""; DIR=""; GH=""; WITH=""
 while [ $# -gt 0 ]; do
@@ -36,10 +38,10 @@ mv rtl/mycore.sv "rtl/$LOWER.sv"
 mv downloader_MyCore_MiSTer.ini "downloader_${NAME}_MiSTer.ini"
 # the names inside the files of the core (the shared files have none)
 grep -rlE 'MyCore|mycore|MYCORE' --exclude-dir=sys --exclude-dir=.git . | while read -r f; do
-	sed -i "s/MyCore/$NAME/g; s/mycore/$LOWER/g; s/MYCORE/$UPPER/g" "$f"
+	sedi "s/MyCore/$NAME/g; s/mycore/$LOWER/g; s/MYCORE/$UPPER/g" "$f"
 done
-sed -i "s|^GITHUB = .*|GITHUB = $GH|" core.mk
-sed -i "s|berecik/${NAME}_MiSTer|$GH|g" "downloader_${NAME}_MiSTer.ini" README.md README.pl.md
+sedi "s|^GITHUB = .*|GITHUB = $GH|" core.mk
+sedi "s|berecik/${NAME}_MiSTer|$GH|g" "downloader_${NAME}_MiSTer.ini" README.md README.pl.md
 for p in $(echo "$WITH" | tr , ' '); do
 	case "$p" in
 	t80)
@@ -55,7 +57,7 @@ EOT
 	sdram)
 		cp "$K/parts/sdram/sdram.sv" rtl/sdram.sv
 		cp "$K/parts/sdram/sdram_model.sv" sim/sdram_model.sv
-		sed -i "s|^set_global_assignment -name SYSTEMVERILOG_FILE rtl/$LOWER.sv|set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv\n&|" files.qip
+		awk -v m="rtl/$LOWER.sv" 'index($0, m) && !done { print "set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv"; done = 1 } { print }' files.qip > files.qip.new && mv files.qip.new files.qip
 		;;
 	esac
 done

@@ -1,12 +1,12 @@
 #!/bin/sh
 # mister-sync [--apply] [--sys] [CORE FOLDER]: brings the shared files of a core made by mister-new up to date
-# with mister-kit: Makefile, tools/ (not live_test.sh), sim/lib/, sim/conftest.py, with --sys also sys/.
+# with mister-kit: Makefile, tools/ (not live_test.sh), sim/lib/, sim/conftest.py, .vscode/, with --sys also sys/.
 # Without --apply it only shows what differs. Files that belong to the core are never touched.
 K="$(cd "$(dirname "$0")/.." && pwd)"
 APPLY=""; SYS=""; DIR="."
 for a in "$@"; do case "$a" in --apply) APPLY=1;; --sys) SYS=1;; -h|--help) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) DIR="$a";; esac; done
 [ -f "$DIR/core.mk" ] || { echo "$DIR is not a core made by mister-new (no core.mk)"; exit 1; }
-SHARED="Makefile sim/conftest.py clean.bat $(cd "$K/template" && find sim/lib tools -type f ! -name live_test.sh ! -path '*__pycache__*' | sort)"
+SHARED="Makefile sim/conftest.py clean.bat $(cd "$K/template" && find sim/lib tools .vscode -type f ! -name live_test.sh ! -path '*__pycache__*' | sort)"
 [ -n "$SYS" ] && SHARED="$SHARED $(cd "$K/template" && find sys -type f)"
 n=0
 for f in $SHARED; do

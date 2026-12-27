@@ -3,8 +3,17 @@
 include core.mk
 # sim/gen.mk (optional): rules for sources generated for the simulator; it adds them to SIM_GEN
 -include sim/gen.mk
+# this computer (optional): BUILD_HOST = name of the computer that compiles with Quartus, see README
+-include $(HOME)/.config/mister-kit/local.mk
 
-J ?= $(shell nproc)
+J ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu)
+MAC := $(filter Darwin,$(shell uname -s))
+# Apple clang on ARM has no -march=native
+NATIVE = $(if $(MAC),-mcpu=native,-march=native)
+# mister-kit itself (KIT = folder in local.mk when it is somewhere else)
+KIT ?= $(HOME)/dev/mister-kit
+CODE := $(shell command -v code 2>/dev/null || ls '/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' 2>/dev/null)
+DEBUGGER = $(if $(shell command -v gdb 2>/dev/null),gdb --args,lldb --)
 MS ?= 200
 SIM_RTL = $(filter-out $(SIM_EXCLUDE), $(sort $(wildcard rtl/*.sv rtl/*.v sim/gen/*.v sim/*.sv sim/*.v) $(SIM_GEN)))
 SDL := $(shell pkg-config --exists sdl2 2>/dev/null && echo 1)
@@ -17,17 +26,17 @@ SIM_DEPS = $(SIM_RTL) $(wildcard sim/*.cpp sim/*.h sim/lib/*.h rtl/*.hex rtl/*.m
 LINT_FLAGS = -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-PROCASSINIT -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM $(LINT_EXTRA)
 SIM = sim/obj_dir/sim
 SIMT = sim/obj_trace/sim
-export NAME TOP CLK_HZ GITHUB MENU_DIR MISTER QUARTUS_IMAGE
+export NAME TOP CLK_HZ GITHUB MENU_DIR MISTER QUARTUS_IMAGE BUILD_HOST
 
 help:
 	@echo "$(NAME) - MiSTer core. On this computer:"
 	@echo "  make sim              build the simulator ($(SIM))"
 	@echo "  make test [T=name]    run the simulator tests (pytest; pictures in sim/out/)"
 	@echo "  make run [ARGS=...]   the core in a window, keys from this keyboard (F12 saves window.png)"
-	@echo "  make wave [MS=200] [ARGS=...]   record waveforms to sim/out/wave.fst and open the viewer"
-	@echo "  make debug [ARGS=...] the simulator under gdb (build with symbols)"
+	@echo "  make wave [MS=200] [ARGS=...]   record waveforms to sim/out/wave.fst and open the viewer (in VS Code: VaporView)"
+	@echo "  make debug [ARGS=...] the simulator under gdb or lldb (build with symbols)"
 	@echo "  make lint             strict Verilator check of the machine"
-	@echo "  make build [DATE=YYYYMMDD]      Quartus in docker -> build/$(NAME)_DATE.rbf, then the timing report"
+	@echo "  make build [DATE=YYYYMMDD]      Quartus in docker$(if $(BUILD_HOST), on $(BUILD_HOST),) -> build/$(NAME)_DATE.rbf, then the timing report"
 	@echo "  make timing           the timing and size report of the last build again"
 	@echo "On the MiSTer ($(MISTER); refused when another core is running there, FORCE=1 overrides):"
 	@echo "  make status           which core runs now"
@@ -39,11 +48,14 @@ help:
 	@echo "  make menu             back to the MiSTer menu (frees the MiSTer for others)"
 	@echo "Release:"
 	@echo "  make release [RBF=...]          copy a build to releases/ (never over an old one) and make db.json"
+	@echo "mister-kit ($(KIT)):"
+	@echo "  make sync             show the shared files that differ from mister-kit (make sync-apply updates them)"
+	@echo "  make doctor           check the tools on this computer"
 	@echo "  make clean            remove simulator builds and pictures"
 
 sim: $(SIM)
 $(SIM): $(SIM_DEPS)
-	verilator $(VFLAGS) -O3 -CFLAGS "-O3 -march=native $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_dir -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
+	verilator $(VFLAGS) -O3 -CFLAGS "-O3 $(NATIVE) $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_dir -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
 	@$(MAKE) -s compile_commands.json
 # with waveforms and symbols for gdb (about half the speed)
 $(SIMT): $(SIM_DEPS)
@@ -62,12 +74,13 @@ run: $(SIM)
 wave: $(SIMT)
 	@mkdir -p sim/out
 	$(SIMT) --fst sim/out/wave.fst --png sim/out/wave.png --ms $(MS) $(ARGS)
-	@if command -v surfer >/dev/null; then surfer sim/out/wave.fst & \
+	@if [ "$$TERM_PROGRAM" = vscode ] && [ -n "$(CODE)" ]; then "$(CODE)" sim/out/wave.fst; \
+	elif command -v surfer >/dev/null; then surfer sim/out/wave.fst & \
 	elif command -v gtkwave >/dev/null; then gtkwave sim/out/wave.fst $(wildcard sim/wave.gtkw) >/dev/null 2>&1 & \
 	else echo "sim/out/wave.fst is ready; no viewer found (install gtkwave or surfer)"; fi
 
 debug: $(SIMT)
-	gdb --args $(SIMT) $(ARGS)
+	$(DEBUGGER) $(SIMT) $(ARGS)
 
 lint:
 	verilator --lint-only $(LINT_FLAGS) --top-module $(TOP) $(SIM_VFLAGS) $(SIM_RTL)
@@ -91,7 +104,15 @@ live:
 release:
 	tools/release.sh $(RBF)
 
+# the shared files of this core against mister-kit: what differs, and bring them up to date
+sync:
+	$(KIT)/bin/mister-sync .
+sync-apply:
+	$(KIT)/bin/mister-sync --apply .
+doctor:
+	$(KIT)/bin/mister-doctor
+
 clean:
 	rm -rf sim/obj_* sim/out compile_commands.json .pytest_cache sim/__pycache__ sim/lib/__pycache__ tools/__pycache__
 
-.PHONY: help sim test run wave debug lint build timing status deploy menu shot keys put live release clean
+.PHONY: help sim test run wave debug lint build timing status deploy menu shot keys put live release sync sync-apply doctor clean

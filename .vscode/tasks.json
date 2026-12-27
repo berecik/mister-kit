@@ -1,0 +1,76 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "kit: new core",
+			"type": "shell",
+			"command": "bin/mister-new ${input:name} ${input:parts} && bin/mister-vscode --open ../$(echo ${input:name} | tr A-Z a-z)-mister",
+			"problemMatcher": []
+		},
+		{
+			"label": "kit: check this computer",
+			"type": "shell",
+			"command": "bin/mister-doctor",
+			"problemMatcher": []
+		},
+		{
+			"label": "kit: set up VS Code (extensions, tasks in every window)",
+			"type": "shell",
+			"command": "bin/mister-vscode",
+			"problemMatcher": []
+		},
+		{
+			"label": "skeleton: test",
+			"type": "shell",
+			"command": "make -C template test",
+			"problemMatcher": [],
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "skeleton: lint",
+			"type": "shell",
+			"command": "make -C template lint",
+			"problemMatcher": []
+		},
+		{
+			"label": "skeleton: run in a window",
+			"type": "shell",
+			"command": "make -C template run",
+			"problemMatcher": []
+		}
+	],
+	"inputs": [
+		{
+			"id": "name",
+			"type": "promptString",
+			"description": "Name of the core as the MiSTer shows it (letters and digits): CA80, Z88, Elwro800"
+		},
+		{
+			"id": "parts",
+			"type": "pickString",
+			"description": "Parts to copy",
+			"options": [
+				{
+					"label": "none",
+					"value": ""
+				},
+				{
+					"label": "T80 (Z80 CPU)",
+					"value": "--with t80"
+				},
+				{
+					"label": "SDRAM",
+					"value": "--with sdram"
+				},
+				{
+					"label": "T80 and SDRAM",
+					"value": "--with t80,sdram"
+				}
+			],
+			"default": ""
+		}
+	]
+}

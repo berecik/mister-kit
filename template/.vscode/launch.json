@@ -6,9 +6,31 @@
 			"type": "lldb",
 			"request": "launch",
 			"program": "${workspaceFolder}/sim/obj_trace/sim",
-			"args": ["--ms", "100"],
+			"args": [
+				"--ms",
+				"100"
+			],
 			"cwd": "${workspaceFolder}",
 			"preLaunchTask": "sim: build with symbols"
+		},
+		{
+			"name": "Debug the test bench in a window",
+			"type": "lldb",
+			"request": "launch",
+			"program": "${workspaceFolder}/sim/obj_trace/sim",
+			"args": [
+				"--window"
+			],
+			"cwd": "${workspaceFolder}",
+			"preLaunchTask": "sim: build with symbols"
+		},
+		{
+			"name": "Debug this Python file (test or tool)",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${file}",
+			"cwd": "${workspaceFolder}",
+			"console": "integratedTerminal"
 		}
 	]
 }

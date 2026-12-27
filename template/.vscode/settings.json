@@ -1,12 +1,37 @@
 {
-	"files.associations": { "*.vh": "verilog", "*.qip": "tcl", "*.qsf": "tcl", "*.sdc": "tcl", "core.mk": "makefile" },
-	"files.exclude": { "**/obj_dir": true, "**/obj_trace": true, "**/__pycache__": true, "**/.pytest_cache": true },
-	"search.exclude": { "sys": true, "zrodla": true, "build": true },
+	"files.associations": {
+		"*.vh": "verilog",
+		"*.qip": "tcl",
+		"*.qsf": "tcl",
+		"*.sdc": "tcl",
+		"core.mk": "makefile"
+	},
+	"files.exclude": {
+		"**/obj_dir": true,
+		"**/obj_trace": true,
+		"**/__pycache__": true,
+		"**/.pytest_cache": true
+	},
+	"search.exclude": {
+		"sys": true,
+		"zrodla": true,
+		"build": true
+	},
 	"editor.insertSpaces": false,
 	"editor.tabSize": 4,
-	"[python]": { "editor.insertSpaces": true },
+	"[python]": {
+		"editor.insertSpaces": true
+	},
 	"verilog.linting.linter": "verilator",
 	"verilog.linting.verilator.arguments": "-Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-PROCASSINIT -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM -Irtl",
 	"python.testing.pytestEnabled": true,
-	"python.testing.pytestArgs": ["sim"]
+	"python.testing.pytestArgs": [
+		"sim"
+	],
+	"C_Cpp.intelliSenseEngine": "disabled",
+	"makefile.configureOnOpen": false,
+	"clangd.arguments": [
+		"--header-insertion=never"
+	],
+	"python.testing.unittestEnabled": false
 }

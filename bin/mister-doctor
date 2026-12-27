@@ -4,20 +4,40 @@ ok()   { printf '  ok       %-22s %s\n' "$1" "$2"; }
 miss() { printf '  MISSING  %-22s %s\n' "$1" "$2"; bad=1; }
 opt()  { printf '  optional %-22s %s\n' "$1" "$2"; }
 bad=0
+if [ "$(uname -s)" = Darwin ]; then MAC=1; I="brew install"; PYTEST="python3 -m pip install --user --break-system-packages pytest"; SDL="sdl2 pkgconf"; CLANGD="comes with the Xcode command line tools"
+else MAC=""; I="sudo pacman -S"; PYTEST="sudo pacman -S python-pytest"; SDL="sdl2"; CLANGD="sudo pacman -S clang"; fi
+BUILD_HOST="${BUILD_HOST:-$(sed -n 's/^BUILD_HOST *= *//p' "$HOME/.config/mister-kit/local.mk" 2>/dev/null | head -1)}"
+Q=theypsilon/quartus-lite-c5:17.0.2
 echo "Needed:"
-if command -v verilator >/dev/null; then ok verilator "$(verilator --version | cut -d' ' -f2)"; else miss verilator "sudo pacman -S verilator"; fi
-for t in make g++ python3 rsync ssh docker; do command -v $t >/dev/null && ok $t || miss $t "sudo pacman -S $t"; done
-python3 -c 'import pytest' 2>/dev/null && ok pytest || miss pytest "sudo pacman -S python-pytest"
-if command -v docker >/dev/null; then
-	docker image inspect theypsilon/quartus-lite-c5:17.0.2 >/dev/null 2>&1 && ok "Quartus 17.0.2" "docker image" || miss "Quartus 17.0.2" "docker pull theypsilon/quartus-lite-c5:17.0.2"
+if command -v verilator >/dev/null; then ok verilator "$(verilator --version | cut -d' ' -f2)"; else miss verilator "$I verilator"; fi
+for t in make g++ python3 rsync ssh; do command -v $t >/dev/null && ok $t || miss $t "$I $t"; done
+python3 -c 'import pytest' 2>/dev/null && ok pytest || miss pytest "$PYTEST"
+if [ -n "$BUILD_HOST" ]; then
+	if ssh -o ConnectTimeout=5 -o BatchMode=yes "$BUILD_HOST" "docker image inspect $Q" >/dev/null 2>&1; then ok "Quartus 17.0.2" "on $BUILD_HOST (BUILD_HOST), docker image"
+	else miss "Quartus 17.0.2" "$BUILD_HOST (BUILD_HOST) does not answer over ssh or has no docker image $Q"; fi
+elif [ "$(uname -m)" != x86_64 ]; then
+	miss "Quartus 17.0.2" "needs x86-64: put BUILD_HOST = name of such a computer in ~/.config/mister-kit/local.mk"
+else
+	command -v docker >/dev/null && ok docker || miss docker "$I docker"
+	docker image inspect $Q >/dev/null 2>&1 && ok "Quartus 17.0.2" "docker image" || miss "Quartus 17.0.2" "docker pull $Q"
 fi
 echo "Good to have:"
-pkg-config --exists sdl2 2>/dev/null && ok SDL2 "make run shows the core in a window" || opt SDL2 "sudo pacman -S sdl2   (for make run)"
-if command -v surfer >/dev/null; then ok surfer "waveform viewer"; elif command -v gtkwave >/dev/null; then ok gtkwave "waveform viewer"; else opt "waveform viewer" "sudo pacman -S gtkwave   (for make wave)"; fi
-command -v gdb >/dev/null && ok gdb || opt gdb "sudo pacman -S gdb   (for make debug)"
-command -v clangd >/dev/null && ok clangd "C++ in the editor" || opt clangd "sudo pacman -S clang"
-docker image inspect hdlc/ghdl >/dev/null 2>&1 && ok GHDL "docker image, VHDL to Verilog" || opt GHDL "docker pull hdlc/ghdl   (only for VHDL parts such as T80)"
-command -v verible-verilog-ls >/dev/null && ok verible "SystemVerilog in the editor" || opt verible "yay -S verible-bin   (SystemVerilog language server and formatter)"
+pkg-config --exists sdl2 2>/dev/null && ok SDL2 "make run shows the core in a window" || opt SDL2 "$I $SDL   (for make run)"
+if command -v surfer >/dev/null; then ok surfer "waveform viewer"; elif command -v gtkwave >/dev/null; then ok gtkwave "waveform viewer"
+elif [ -n "$MAC" ]; then opt "waveform viewer" "brew install surfer   (for make wave; or open sim/out/wave.fst in VS Code with VaporView)"
+else opt "waveform viewer" "sudo pacman -S gtkwave   (for make wave)"; fi
+if command -v gdb >/dev/null; then ok gdb; elif command -v lldb >/dev/null; then ok lldb "make debug"; else opt gdb "$I gdb   (for make debug)"; fi
+command -v clangd >/dev/null && ok clangd "C++ in the editor" || opt clangd "$CLANGD"
+if docker image inspect hdlc/ghdl >/dev/null 2>&1; then ok GHDL "docker image, VHDL to Verilog"; else opt GHDL "docker pull hdlc/ghdl   (only for VHDL parts such as T80)"; fi
+if command -v verible-verilog-ls >/dev/null; then ok verible "SystemVerilog in the editor"
+elif [ -n "$MAC" ]; then opt verible "brew install chipsalliance/verible/verible   (SystemVerilog language server and formatter)"
+else opt verible "yay -S verible-bin   (SystemVerilog language server and formatter)"; fi
+CODE="$(command -v code || ls '/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' 2>/dev/null)"
+if [ -n "$CODE" ]; then
+	E="$("$CODE" --list-extensions 2>/dev/null | tr A-Z a-z)"; M=""
+	for x in mshr-h.veriloghdl llvm-vs-code-extensions.vscode-clangd ms-python.python vadimcn.vscode-lldb lramseyer.vaporview; do echo "$E" | grep -qx "$x" || M="$M $x"; done
+	[ -z "$M" ] && ok "VS Code" "with the extensions of the kit" || opt "VS Code" "extensions missing:$M   (bin/mister-vscode installs them)"
+else opt "VS Code" "not installed   (bin/mister-vscode sets it up once it is)"; fi
 echo "The MiSTer:"
 C="$(ssh -o ConnectTimeout=5 -o BatchMode=yes mister cat /tmp/CORENAME 2>/dev/null)"
 if [ -n "$C" ]; then ok "ssh mister" "answers; it runs $C"; else opt "ssh mister" "no answer (switched off, or Host mister missing in ~/.ssh/config)"; fi

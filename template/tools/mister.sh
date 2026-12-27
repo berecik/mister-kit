@@ -37,7 +37,7 @@ deploy)
 	F="$(basename "$RBF")"
 	$M "mkdir -p $CARD/games/$NAME $CARD/screenshots/$NAME" 2>/dev/null
 	scp -q -o BatchMode=yes "$RBF" "$MISTER:$CARD/$MENU_DIR/$F" 2>/dev/null || { echo "Cannot copy $F to the MiSTer"; exit 1; }
-	[ "$($M md5sum "$CARD/$MENU_DIR/$F" 2>/dev/null | cut -d' ' -f1)" = "$(md5sum "$RBF" | cut -d' ' -f1)" ] || { echo "$F on the card differs from the build"; exit 1; }
+	[ "$($M md5sum "$CARD/$MENU_DIR/$F" 2>/dev/null | cut -d' ' -f1)" = "$(md5of "$RBF")" ] || { echo "$F on the card differs from the build"; exit 1; }
 	$M "echo 'load_core $CARD/$MENU_DIR/$F' > /dev/MiSTer_cmd" 2>/dev/null
 	if wait_core "$NAME" 15; then echo "$F is running on the MiSTer"; else echo "$F was loaded but the MiSTer says: $(current) (is the first word of CONF_STR $NAME?)"; exit 1; fi;;
 menu)

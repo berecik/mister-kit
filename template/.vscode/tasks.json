@@ -1,18 +1,271 @@
 {
 	"version": "2.0.0",
 	"tasks": [
-		{ "label": "test (simulator)", "type": "shell", "command": "make test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
-		{ "label": "run (window)", "type": "shell", "command": "make run", "problemMatcher": [] },
-		{ "label": "wave", "type": "shell", "command": "make wave MS=${input:ms}", "problemMatcher": [] },
-		{ "label": "lint", "type": "shell", "command": "make lint", "problemMatcher": [] },
-		{ "label": "sim: build with symbols", "type": "shell", "command": "make sim/obj_trace/sim", "problemMatcher": ["$gcc"] },
-		{ "label": "build (Quartus)", "type": "shell", "command": "make build", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
-		{ "label": "timing report", "type": "shell", "command": "make timing", "problemMatcher": [] },
-		{ "label": "MiSTer: status", "type": "shell", "command": "make status", "problemMatcher": [] },
-		{ "label": "MiSTer: deploy", "type": "shell", "command": "make deploy", "problemMatcher": [] },
-		{ "label": "MiSTer: screenshot", "type": "shell", "command": "make shot", "problemMatcher": [] },
-		{ "label": "MiSTer: live test", "type": "shell", "command": "make live", "problemMatcher": [] },
-		{ "label": "MiSTer: back to menu", "type": "shell", "command": "make menu", "problemMatcher": [] }
+		{
+			"label": "sim: build",
+			"type": "shell",
+			"command": "make sim",
+			"problemMatcher": [
+				{
+					"owner": "verilator",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}"
+					],
+					"pattern": {
+						"regexp": "^%(Error|Warning)(?:-[A-Z0-9_]+)?: ([^:\\s]+):(\\d+):(\\d+): (.*)$",
+						"severity": 1,
+						"file": 2,
+						"line": 3,
+						"column": 4,
+						"message": 5
+					}
+				},
+				"$gcc"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "sim: build with symbols",
+			"type": "shell",
+			"command": "make sim/obj_trace/sim",
+			"problemMatcher": [
+				{
+					"owner": "verilator",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}"
+					],
+					"pattern": {
+						"regexp": "^%(Error|Warning)(?:-[A-Z0-9_]+)?: ([^:\\s]+):(\\d+):(\\d+): (.*)$",
+						"severity": 1,
+						"file": 2,
+						"line": 3,
+						"column": 4,
+						"message": 5
+					}
+				},
+				"$gcc"
+			]
+		},
+		{
+			"label": "sim: test",
+			"type": "shell",
+			"command": "make test",
+			"problemMatcher": [
+				{
+					"owner": "verilator",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}"
+					],
+					"pattern": {
+						"regexp": "^%(Error|Warning)(?:-[A-Z0-9_]+)?: ([^:\\s]+):(\\d+):(\\d+): (.*)$",
+						"severity": 1,
+						"file": 2,
+						"line": 3,
+						"column": 4,
+						"message": 5
+					}
+				},
+				"$gcc"
+			],
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "sim: test one (name)",
+			"type": "shell",
+			"command": "make test T=${input:test}",
+			"problemMatcher": []
+		},
+		{
+			"label": "sim: run in a window",
+			"type": "shell",
+			"command": "make run",
+			"problemMatcher": []
+		},
+		{
+			"label": "sim: run in a window (arguments)",
+			"type": "shell",
+			"command": "make run ARGS='${input:args}'",
+			"problemMatcher": []
+		},
+		{
+			"label": "sim: waveforms",
+			"type": "shell",
+			"command": "make wave MS=${input:ms}",
+			"problemMatcher": []
+		},
+		{
+			"label": "sim: debugger in the terminal",
+			"type": "shell",
+			"command": "make debug",
+			"problemMatcher": [],
+			"presentation": {
+				"focus": true,
+				"panel": "dedicated"
+			}
+		},
+		{
+			"label": "sim: lint",
+			"type": "shell",
+			"command": "make lint",
+			"problemMatcher": [
+				{
+					"owner": "verilator",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}"
+					],
+					"pattern": {
+						"regexp": "^%(Error|Warning)(?:-[A-Z0-9_]+)?: ([^:\\s]+):(\\d+):(\\d+): (.*)$",
+						"severity": 1,
+						"file": 2,
+						"line": 3,
+						"column": 4,
+						"message": 5
+					}
+				}
+			]
+		},
+		{
+			"label": "sim: clean",
+			"type": "shell",
+			"command": "make clean",
+			"problemMatcher": []
+		},
+		{
+			"label": "Quartus: build",
+			"type": "shell",
+			"command": "make build",
+			"problemMatcher": []
+		},
+		{
+			"label": "Quartus: build with a date",
+			"type": "shell",
+			"command": "make build DATE=${input:date}",
+			"problemMatcher": []
+		},
+		{
+			"label": "Quartus: timing report",
+			"type": "shell",
+			"command": "make timing",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: status",
+			"type": "shell",
+			"command": "make status",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: deploy the newest build",
+			"type": "shell",
+			"command": "make deploy",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: screenshot",
+			"type": "shell",
+			"command": "make shot N=${input:shot}",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: type keys",
+			"type": "shell",
+			"command": "make keys K='${input:keys}'",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: copy this file to games",
+			"type": "shell",
+			"command": "make put F='${file}'",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: live test",
+			"type": "shell",
+			"command": "make live",
+			"problemMatcher": []
+		},
+		{
+			"label": "MiSTer: back to menu",
+			"type": "shell",
+			"command": "make menu",
+			"problemMatcher": []
+		},
+		{
+			"label": "release: copy the build and make db.json",
+			"type": "shell",
+			"command": "make release",
+			"problemMatcher": []
+		},
+		{
+			"label": "kit: show shared files that differ",
+			"type": "shell",
+			"command": "make sync",
+			"problemMatcher": []
+		},
+		{
+			"label": "kit: update shared files",
+			"type": "shell",
+			"command": "make sync-apply",
+			"problemMatcher": []
+		},
+		{
+			"label": "kit: check this computer",
+			"type": "shell",
+			"command": "make doctor",
+			"problemMatcher": []
+		},
+		{
+			"label": "help: all make targets",
+			"type": "shell",
+			"command": "make help",
+			"problemMatcher": []
+		}
 	],
-	"inputs": [ { "id": "ms", "type": "promptString", "description": "Milliseconds to record", "default": "200" } ]
+	"inputs": [
+		{
+			"id": "ms",
+			"type": "promptString",
+			"description": "Milliseconds to record",
+			"default": "200"
+		},
+		{
+			"id": "test",
+			"type": "promptString",
+			"description": "Test name or part of it (pytest -k)",
+			"default": "keyboard"
+		},
+		{
+			"id": "args",
+			"type": "promptString",
+			"description": "Simulator arguments (sim/obj_dir/sim --help lists them)",
+			"default": "--strip"
+		},
+		{
+			"id": "date",
+			"type": "promptString",
+			"description": "Date of the build, YYYYMMDD"
+		},
+		{
+			"id": "shot",
+			"type": "promptString",
+			"description": "Name of the screenshot (build/live/NAME.png)",
+			"default": "shot"
+		},
+		{
+			"id": "keys",
+			"type": "promptString",
+			"description": "Text to type; {enter} {f12} {esc} {right} {wait} {alt+b} ...",
+			"default": "{f12}"
+		}
+	]
 }

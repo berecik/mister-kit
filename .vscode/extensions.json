@@ -1,0 +1,10 @@
+{
+	"recommendations": [
+		"mshr-h.veriloghdl",
+		"llvm-vs-code-extensions.vscode-clangd",
+		"ms-python.python",
+		"ms-python.debugpy",
+		"vadimcn.vscode-lldb",
+		"lramseyer.vaporview"
+	]
+}

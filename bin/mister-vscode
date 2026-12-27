@@ -1,0 +1,51 @@
+#!/bin/sh
+# mister-vscode [--open FOLDER]: prepares Visual Studio Code on this computer for work with mister-kit.
+#   - installs the extensions the cores use (SystemVerilog, clangd, Python, CodeLLDB, VaporView)
+#   - adds two tasks that are there in every window (Terminal > Run Task): "MiSTer kit: new core" and
+#     "MiSTer kit: check this computer"; the tasks of a core itself are in its .vscode/tasks.json
+#   --open FOLDER  only open that folder in VS Code (used by the "new core" task)
+# Your settings.json and key bindings are not touched. Run it again after an update of mister-kit: it is safe.
+K="$(cd "$(dirname "$0")/.." && pwd)"
+CODE="$(command -v code || ls '/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' 2>/dev/null)"
+[ -n "$CODE" ] || { echo "Visual Studio Code is not installed (Arch: yay -S visual-studio-code-bin, macOS: brew install --cask visual-studio-code)"; exit 1; }
+case "$1" in
+	--open) exec "$CODE" "$2";;
+	-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
+esac
+HAVE="$("$CODE" --list-extensions 2>/dev/null | tr A-Z a-z)"
+for x in mshr-h.veriloghdl llvm-vs-code-extensions.vscode-clangd ms-python.python ms-python.debugpy vadimcn.vscode-lldb lramseyer.vaporview; do
+	if echo "$HAVE" | grep -qx "$x"; then echo "  ok         $x"
+	elif "$CODE" --install-extension "$x" >/dev/null 2>&1; then echo "  installed  $x"
+	else echo "  FAILED     $x"; fi
+done
+if [ "$(uname -s)" = Darwin ]; then U="$HOME/Library/Application Support/Code/User"; else U="${XDG_CONFIG_HOME:-$HOME/.config}/Code/User"; fi
+mkdir -p "$U"
+python3 - "$U/tasks.json" "$K" <<'PY'
+import json, os, sys
+path, kit = sys.argv[1], sys.argv[2]
+mine = [
+    {"label": "MiSTer kit: new core", "type": "shell", "problemMatcher": [],
+     "command": f"'{kit}/bin/mister-new' ${{input:misterName}} ${{input:misterParts}} && '{kit}/bin/mister-vscode' --open \"$(dirname '{kit}')/$(echo ${{input:misterName}} | tr A-Z a-z)-mister\""},
+    {"label": "MiSTer kit: check this computer", "type": "shell", "problemMatcher": [], "command": f"'{kit}/bin/mister-doctor'"},
+    {"label": "MiSTer kit: open the kit", "type": "shell", "problemMatcher": [], "command": f"'{kit}/bin/mister-vscode' --open '{kit}'"},
+]
+inputs = [
+    {"id": "misterName", "type": "promptString", "description": "Name of the core as the MiSTer shows it (letters and digits): CA80, Z88, Elwro800"},
+    {"id": "misterParts", "type": "pickString", "description": "Parts to copy", "default": "",
+     "options": [{"label": "none", "value": ""}, {"label": "T80 (Z80 CPU)", "value": "--with t80"},
+                 {"label": "SDRAM", "value": "--with sdram"}, {"label": "T80 and SDRAM", "value": "--with t80,sdram"}]},
+]
+doc = {"version": "2.0.0", "tasks": [], "inputs": []}
+if os.path.exists(path) and open(path).read().strip():
+    try:
+        doc = json.load(open(path))
+    except ValueError:
+        print(f"  skipped    {path} has comments or is not plain JSON: add the tasks by hand (see bin/mister-vscode)")
+        sys.exit(0)
+doc.setdefault("version", "2.0.0")
+doc["tasks"] = [t for t in doc.get("tasks", []) if not str(t.get("label", "")).startswith("MiSTer kit: ")] + mine
+doc["inputs"] = [i for i in doc.get("inputs", []) if i.get("id") not in ("misterName", "misterParts")] + inputs
+json.dump(doc, open(path, "w"), indent="\t")
+print(f"  tasks      {path}")
+PY
+echo "Open a core with: code FOLDER   (or File > Open Folder), then Terminal > Run Task."
