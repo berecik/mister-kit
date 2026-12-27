@@ -1,0 +1,25 @@
+#!/bin/sh
+# mister-doctor: checks that this computer has what the work on MiSTer cores needs, and says how to get the rest.
+ok()   { printf '  ok       %-22s %s\n' "$1" "$2"; }
+miss() { printf '  MISSING  %-22s %s\n' "$1" "$2"; bad=1; }
+opt()  { printf '  optional %-22s %s\n' "$1" "$2"; }
+bad=0
+echo "Needed:"
+if command -v verilator >/dev/null; then ok verilator "$(verilator --version | cut -d' ' -f2)"; else miss verilator "sudo pacman -S verilator"; fi
+for t in make g++ python3 rsync ssh docker; do command -v $t >/dev/null && ok $t || miss $t "sudo pacman -S $t"; done
+python3 -c 'import pytest' 2>/dev/null && ok pytest || miss pytest "sudo pacman -S python-pytest"
+if command -v docker >/dev/null; then
+	docker image inspect theypsilon/quartus-lite-c5:17.0.2 >/dev/null 2>&1 && ok "Quartus 17.0.2" "docker image" || miss "Quartus 17.0.2" "docker pull theypsilon/quartus-lite-c5:17.0.2"
+fi
+echo "Good to have:"
+pkg-config --exists sdl2 2>/dev/null && ok SDL2 "make run shows the core in a window" || opt SDL2 "sudo pacman -S sdl2   (for make run)"
+if command -v surfer >/dev/null; then ok surfer "waveform viewer"; elif command -v gtkwave >/dev/null; then ok gtkwave "waveform viewer"; else opt "waveform viewer" "sudo pacman -S gtkwave   (for make wave)"; fi
+command -v gdb >/dev/null && ok gdb || opt gdb "sudo pacman -S gdb   (for make debug)"
+command -v clangd >/dev/null && ok clangd "C++ in the editor" || opt clangd "sudo pacman -S clang"
+docker image inspect hdlc/ghdl >/dev/null 2>&1 && ok GHDL "docker image, VHDL to Verilog" || opt GHDL "docker pull hdlc/ghdl   (only for VHDL parts such as T80)"
+command -v verible-verilog-ls >/dev/null && ok verible "SystemVerilog in the editor" || opt verible "yay -S verible-bin   (SystemVerilog language server and formatter)"
+echo "The MiSTer:"
+C="$(ssh -o ConnectTimeout=5 -o BatchMode=yes mister cat /tmp/CORENAME 2>/dev/null)"
+if [ -n "$C" ]; then ok "ssh mister" "answers; it runs $C"; else opt "ssh mister" "no answer (switched off, or Host mister missing in ~/.ssh/config)"; fi
+[ $bad = 0 ] && echo "Everything needed is here." || echo "Something needed is missing."
+exit $bad

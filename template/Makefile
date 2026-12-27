@@ -1,0 +1,97 @@
+# Makefile: every daily action of a MiSTer core in one place. Shared by all cores (change it in mister-kit and
+# run mister-sync); what is special about this core is in core.mk.   make help
+include core.mk
+# sim/gen.mk (optional): rules for sources generated for the simulator; it adds them to SIM_GEN
+-include sim/gen.mk
+
+J ?= $(shell nproc)
+MS ?= 200
+SIM_RTL = $(filter-out $(SIM_EXCLUDE), $(sort $(wildcard rtl/*.sv rtl/*.v sim/gen/*.v sim/*.sv sim/*.v) $(SIM_GEN)))
+SDL := $(shell pkg-config --exists sdl2 2>/dev/null && echo 1)
+VROOT := $(shell verilator --getenv VERILATOR_ROOT 2>/dev/null)
+CXX_SIM = -std=c++20 -I$(CURDIR)/sim/lib -DCLK_HZ=$(CLK_HZ) $(if $(SDL),-DWITH_SDL $(shell pkg-config --cflags sdl2))
+LD_SIM = -lz $(if $(SDL),$(shell pkg-config --libs sdl2))
+VFLAGS = --cc --exe --build -j $(J) --x-assign fast --x-initial fast -Wno-fatal -Wno-lint -Wno-style --top-module $(TOP) $(SIM_VFLAGS)
+SIM_DEPS = $(SIM_RTL) $(wildcard sim/*.cpp sim/*.h sim/lib/*.h rtl/*.hex rtl/*.mem) core.mk Makefile
+# strict, but without the warnings that ordinary FPGA style always gives; LINT_EXTRA in core.mk adds or removes some
+LINT_FLAGS = -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-PROCASSINIT -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM $(LINT_EXTRA)
+SIM = sim/obj_dir/sim
+SIMT = sim/obj_trace/sim
+export NAME TOP CLK_HZ GITHUB MENU_DIR MISTER QUARTUS_IMAGE
+
+help:
+	@echo "$(NAME) - MiSTer core. On this computer:"
+	@echo "  make sim              build the simulator ($(SIM))"
+	@echo "  make test [T=name]    run the simulator tests (pytest; pictures in sim/out/)"
+	@echo "  make run [ARGS=...]   the core in a window, keys from this keyboard (F12 saves window.png)"
+	@echo "  make wave [MS=200] [ARGS=...]   record waveforms to sim/out/wave.fst and open the viewer"
+	@echo "  make debug [ARGS=...] the simulator under gdb (build with symbols)"
+	@echo "  make lint             strict Verilator check of the machine"
+	@echo "  make build [DATE=YYYYMMDD]      Quartus in docker -> build/$(NAME)_DATE.rbf, then the timing report"
+	@echo "  make timing           the timing and size report of the last build again"
+	@echo "On the MiSTer ($(MISTER); refused when another core is running there, FORCE=1 overrides):"
+	@echo "  make status           which core runs now"
+	@echo "  make deploy [RBF=...] copy the newest build and start it"
+	@echo "  make shot [N=name]    screenshot -> build/live/name.png (and the debug strip, if it is there)"
+	@echo "  make keys K='text{enter}'       type on the MiSTer"
+	@echo "  make put F='files'    copy files to games/$(NAME)"
+	@echo "  make live             the live test of this core (tools/live_test.sh)"
+	@echo "  make menu             back to the MiSTer menu (frees the MiSTer for others)"
+	@echo "Release:"
+	@echo "  make release [RBF=...]          copy a build to releases/ (never over an old one) and make db.json"
+	@echo "  make clean            remove simulator builds and pictures"
+
+sim: $(SIM)
+$(SIM): $(SIM_DEPS)
+	verilator $(VFLAGS) -O3 -CFLAGS "-O3 -march=native $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_dir -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
+	@$(MAKE) -s compile_commands.json
+# with waveforms and symbols for gdb (about half the speed)
+$(SIMT): $(SIM_DEPS)
+	verilator $(VFLAGS) -O3 --trace-fst -CFLAGS "-O1 -g $(CXX_SIM)" -LDFLAGS "$(LD_SIM)" -Mdir sim/obj_trace -o sim $(SIM_RTL) $(CURDIR)/sim/tb.cpp
+
+# for clangd, CLion and VS Code: how the test bench is compiled
+compile_commands.json: core.mk Makefile
+	@printf '[{"directory": "%s", "file": "sim/tb.cpp", "command": "g++ %s -Isim/obj_dir -I%s/include -I%s/include/vltstd -c sim/tb.cpp"}]\n' "$(CURDIR)" "$(subst ",\",$(CXX_SIM))" "$(VROOT)" "$(VROOT)" > $@
+
+test: $(SIM)
+	python3 -m pytest -q sim $(if $(T),-k $(T))
+
+run: $(SIM)
+	$(SIM) --window $(ARGS)
+
+wave: $(SIMT)
+	@mkdir -p sim/out
+	$(SIMT) --fst sim/out/wave.fst --png sim/out/wave.png --ms $(MS) $(ARGS)
+	@if command -v surfer >/dev/null; then surfer sim/out/wave.fst & \
+	elif command -v gtkwave >/dev/null; then gtkwave sim/out/wave.fst $(wildcard sim/wave.gtkw) >/dev/null 2>&1 & \
+	else echo "sim/out/wave.fst is ready; no viewer found (install gtkwave or surfer)"; fi
+
+debug: $(SIMT)
+	gdb --args $(SIMT) $(ARGS)
+
+lint:
+	verilator --lint-only $(LINT_FLAGS) --top-module $(TOP) $(SIM_VFLAGS) $(SIM_RTL)
+
+build:
+	tools/compile.sh $(DATE)
+timing:
+	tools/report.sh
+
+status deploy menu:
+	tools/mister.sh $@ $(RBF)
+shot:
+	tools/mister.sh shot $(N)
+keys:
+	tools/mister.sh keys '$(K)'
+put:
+	tools/mister.sh put $(F)
+live:
+	tools/live_test.sh $(RBF)
+
+release:
+	tools/release.sh $(RBF)
+
+clean:
+	rm -rf sim/obj_* sim/out compile_commands.json .pytest_cache sim/__pycache__ sim/lib/__pycache__ tools/__pycache__
+
+.PHONY: help sim test run wave debug lint build timing status deploy menu shot keys put live release clean

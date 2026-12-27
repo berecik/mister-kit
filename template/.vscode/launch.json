@@ -1,0 +1,14 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Debug the test bench",
+			"type": "lldb",
+			"request": "launch",
+			"program": "${workspaceFolder}/sim/obj_trace/sim",
+			"args": ["--ms", "100"],
+			"cwd": "${workspaceFolder}",
+			"preLaunchTask": "sim: build with symbols"
+		}
+	]
+}

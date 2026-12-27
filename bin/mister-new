@@ -1,0 +1,69 @@
+#!/bin/sh
+# mister-new NAME [--dir FOLDER] [--github OWNER/REPO] [--with t80,sdram]
+# Makes a new MiSTer core from the skeleton: a complete project that simulates, compiles and runs at once.
+#   NAME      the core name as the MiSTer shows it (letters and digits, starts with a letter): CA80, Z88, Elwro800
+#   --dir     where to put it (default: ../<name>-mister next to mister-kit)
+#   --github  repository for db.json (default: berecik/NAME_MiSTer)
+#   --with    parts to copy from mister-kit/parts: t80 (Z80 CPU), sdram (SDRAM controller and its simulator model)
+K="$(cd "$(dirname "$0")/.." && pwd)"
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+NAME=""; DIR=""; GH=""; WITH=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--dir) DIR="$2"; shift 2;;
+		--github) GH="$2"; shift 2;;
+		--with) WITH="$2"; shift 2;;
+		-h|--help) usage;;
+		-*) echo "unknown option $1"; usage;;
+		*) [ -z "$NAME" ] || usage; NAME="$1"; shift;;
+	esac
+done
+[ -n "$NAME" ] || usage
+echo "$NAME" | grep -Eq '^[A-Za-z][A-Za-z0-9]*$' || { echo "NAME must be letters and digits and start with a letter"; exit 1; }
+LOWER="$(echo "$NAME" | tr A-Z a-z)"; UPPER="$(echo "$NAME" | tr a-z A-Z)"
+[ "$LOWER" = mycore ] && { echo "MyCore is the name of the skeleton itself"; exit 1; }
+: "${DIR:=$(dirname "$K")/$LOWER-mister}" "${GH:=berecik/${NAME}_MiSTer}"
+[ -e "$DIR" ] && { echo "$DIR already exists"; exit 1; }
+for p in $(echo "$WITH" | tr , ' '); do case "$p" in t80|sdram) ;; *) echo "unknown part $p (t80, sdram)"; exit 1;; esac; done
+
+mkdir -p "$DIR" || exit 1
+rsync -a --exclude 'sim/obj_*' --exclude sim/out --exclude build --exclude __pycache__ --exclude .pytest_cache \
+	--exclude compile_commands.json --exclude db --exclude incremental_db --exclude output_files --exclude build_id.v \
+	--exclude 'releases/*.rbf' --exclude db.json --exclude window.png "$K/template/" "$DIR/" || exit 1
+cd "$DIR" || exit 1
+for f in MyCore.sv MyCore.qsf MyCore.qpf MyCore.sdc MyCore.srf; do mv "$f" "$NAME.${f#MyCore.}"; done
+mv rtl/mycore.sv "rtl/$LOWER.sv"
+mv downloader_MyCore_MiSTer.ini "downloader_${NAME}_MiSTer.ini"
+# the names inside the files of the core (the shared files have none)
+grep -rlE 'MyCore|mycore|MYCORE' --exclude-dir=sys --exclude-dir=.git . | while read -r f; do
+	sed -i "s/MyCore/$NAME/g; s/mycore/$LOWER/g; s/MYCORE/$UPPER/g" "$f"
+done
+sed -i "s|^GITHUB = .*|GITHUB = $GH|" core.mk
+sed -i "s|berecik/${NAME}_MiSTer|$GH|g" "downloader_${NAME}_MiSTer.ini" README.md README.pl.md
+for p in $(echo "$WITH" | tr , ' '); do
+	case "$p" in
+	t80)
+		cp -a "$K/parts/T80" rtl/T80
+		{ for v in T80_Pack T80_ALU T80_MCode T80_Reg T80 T80pa; do echo "set_global_assignment -name VHDL_FILE rtl/T80/$v.vhd"; done; cat files.qip; } > files.qip.new && mv files.qip.new files.qip
+		cat > sim/gen.mk <<'EOT'
+# Verilog made from VHDL for the simulator (included by the Makefile)
+sim/gen/t80pa.v: $(wildcard rtl/T80/*.vhd)
+	tools/vhdl2v.sh T80pa sim/gen/t80pa.v rtl/T80/T80_Pack.vhd rtl/T80/T80_ALU.vhd rtl/T80/T80_MCode.vhd rtl/T80/T80_Reg.vhd rtl/T80/T80.vhd rtl/T80/T80pa.vhd
+SIM_GEN += sim/gen/t80pa.v
+EOT
+		;;
+	sdram)
+		cp "$K/parts/sdram/sdram.sv" rtl/sdram.sv
+		cp "$K/parts/sdram/sdram_model.sv" sim/sdram_model.sv
+		sed -i "s|^set_global_assignment -name SYSTEMVERILOG_FILE rtl/$LOWER.sv|set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv\n&|" files.qip
+		;;
+	esac
+done
+git init -q . 2>/dev/null
+echo "New core $NAME in $DIR"
+echo "  cd $DIR && make test      # simulator tests of the skeleton"
+echo "  make run                  # the core in a window"
+echo "  make build                # Quartus -> build/${NAME}_$(date +%Y%m%d).rbf"
+echo "Read CLAUDE.md (the working rules) and docs/PLAN.md first. Nothing is committed."
+[ -n "$WITH" ] && echo "Parts copied: $WITH (see $K/parts/README.md for how to connect them)"
+exit 0

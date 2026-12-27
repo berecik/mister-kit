@@ -1,0 +1,18 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{ "label": "test (simulator)", "type": "shell", "command": "make test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+		{ "label": "run (window)", "type": "shell", "command": "make run", "problemMatcher": [] },
+		{ "label": "wave", "type": "shell", "command": "make wave MS=${input:ms}", "problemMatcher": [] },
+		{ "label": "lint", "type": "shell", "command": "make lint", "problemMatcher": [] },
+		{ "label": "sim: build with symbols", "type": "shell", "command": "make sim/obj_trace/sim", "problemMatcher": ["$gcc"] },
+		{ "label": "build (Quartus)", "type": "shell", "command": "make build", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+		{ "label": "timing report", "type": "shell", "command": "make timing", "problemMatcher": [] },
+		{ "label": "MiSTer: status", "type": "shell", "command": "make status", "problemMatcher": [] },
+		{ "label": "MiSTer: deploy", "type": "shell", "command": "make deploy", "problemMatcher": [] },
+		{ "label": "MiSTer: screenshot", "type": "shell", "command": "make shot", "problemMatcher": [] },
+		{ "label": "MiSTer: live test", "type": "shell", "command": "make live", "problemMatcher": [] },
+		{ "label": "MiSTer: back to menu", "type": "shell", "command": "make menu", "problemMatcher": [] }
+	],
+	"inputs": [ { "id": "ms", "type": "promptString", "description": "Milliseconds to record", "default": "200" } ]
+}

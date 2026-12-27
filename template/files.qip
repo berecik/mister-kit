@@ -1,0 +1,5 @@
+# Every source file of the core goes here, by hand (never through the Quartus window).
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mycore.sv
+set_global_assignment -name SDC_FILE MyCore.sdc
+set_global_assignment -name SYSTEMVERILOG_FILE MyCore.sv

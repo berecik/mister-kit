@@ -1,0 +1,9 @@
+template/build/
+template/sim/obj_*/
+template/sim/out/
+template/compile_commands.json
+template/db.json
+template/releases/*.rbf
+template/window.png
+__pycache__/
+.pytest_cache/

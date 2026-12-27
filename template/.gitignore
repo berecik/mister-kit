@@ -1,0 +1,53 @@
+# Quartus
+db
+greybox_tmp
+incremental_db
+output_files
+simulation
+hc_output
+hps_isw_handoff
+*_sim
+.qsys_edit
+PLLJ_PLLSPE_INFO.txt
+*.bak
+*.orig
+*.rej
+*.qdf
+*.rpt
+*.smsg
+*.summary
+*.done
+*.jdi
+*.pin
+*.sof
+*.qws
+*.ppf
+*.ddb
+build_id.v
+c5_pin_model_dump.txt
+*.sopcinfo
+*.csv
+*.cmp
+*.sip
+*.spd
+*.bsf
+*~
+*_netlist
+*.cdf
+# ROM and disk images are never stored here (see roms/README.md)
+*.rom
+*.bin
+/roms/*
+!/roms/README.md
+!/roms/README.pl.md
+# other people's repositories and source material
+/zrodla/
+# build and simulation output
+/build/
+sim/obj_*/
+sim/out/
+sim/gen/
+compile_commands.json
+__pycache__/
+.pytest_cache/
+.idea/
