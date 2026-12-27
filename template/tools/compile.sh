@@ -8,6 +8,8 @@
 . "$(dirname "$0")/common.sh"
 # a released file is never replaced, so a date that is already released is refused before the long compilation
 D="${1:-$(date +%Y%m%d)}"
+# without the release repository on this computer the check cannot be made: then the date must be given
+[ -d "$REL" ] || [ -n "$1" ] || { echo "The release repository $REL is not on this computer, so nobody can tell whether ${NAME}_$D.rbf is already released: clone it there, or name the date yourself (make build DATE=YYYYMMDD)"; exit 1; }
 [ -e "$REL/releases/${NAME}_$D.rbf" ] && { echo "${NAME}_$D.rbf is already released: build with a new date (make build DATE=YYYYMMDD)"; exit 1; }
 B="$HOME/.cache/$LOWER-build"; mkdir -p "$P/build/reports" "$B"
 N="$LOWER-compile"
