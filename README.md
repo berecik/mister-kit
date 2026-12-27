@@ -168,3 +168,8 @@ that changes size (scripted keys; nobody typed by hand); `make live` with Elwro 
 real use of the claim; the status-bar buttons were added and the extension installed. Not tried: clicking the
 buttons and F5 inside VS Code.
 Not tested at all: `db.json` with a real GitHub repository and the Downloader.
+
+## License
+
+GPL-3.0 ([LICENSE](LICENSE)). The T80 processor in `parts/T80` has a BSD-style licence, and the MiSTer framework in
+`template/sys` has its own notices: see the file headers.
