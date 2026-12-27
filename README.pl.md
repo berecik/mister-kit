@@ -173,3 +173,8 @@ szkieletu; `msim::Window` na macOS, w szkielecie i we własnej pętli głównej 
 użycie rezerwacji; dodano przyciski na pasku stanu i zainstalowano rozszerzenie. Nie wypróbowane: klikanie
 przycisków i F5 w VS Code.
 Wcale nie sprawdzone: `db.json` z prawdziwym repozytorium GitHub i Downloaderem.
+
+## Licencja
+
+GPL-3.0 ([LICENSE](LICENSE)). Procesor T80 w `parts/T80` ma licencję w stylu BSD, a szkielet MiSTera w
+`template/sys` własne noty: zob. nagłówki plików.
