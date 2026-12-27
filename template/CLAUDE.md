@@ -24,8 +24,11 @@ Made from `~/dev/mister-kit` (skeleton, shared tools, lessons from the earlier c
   programs. Other people's repositories used as reference live in git-ignored `zrodla/`.
 - Check timing after every compilation (`make build` prints it and returns 3 when it is not met).
 - Always say what was tested in simulation, what on the real MiSTer, and what not at all.
+- After a change to the build or the test bench, and on every computer the core is worked on: `make check`
+  (the tools, the simulator, the short tests) and `make lint`. Say in the commit where they were run.
 - The MiSTer is shared with other sessions. The tools refuse to load a core unless `/tmp/CORENAME` is `MENU`
-  or this core; never use `FORCE=1` unless the user said the MiSTer is yours. Run `make menu` when done.
+  or this core, and they claim the MiSTer for this session (`make status` shows the claim); never use `FORCE=1`
+  unless the user said the MiSTer is yours. Run `make menu` when done: it also gives up the claim.
   Leave other cores' files on the card alone.
 - A released `.rbf` is never replaced: a new release is a new date (`make build DATE=YYYYMMDD`, `make release`).
 - Commit and push only when asked. Registration in MiSTer only when asked.

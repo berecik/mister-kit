@@ -88,6 +88,12 @@ simulator, "Run Test Task" runs the simulator tests; errors of Verilator and of 
 Problems panel. F5 debugs the test bench. `make wave` run from a task opens the waveforms in VaporView.
 Your `settings.json` and key bindings are not touched.
 
+With the live screen: F5 has "Run the core in a window" and "Debug the core in a window"; the tasks
+`sim: run in a window`, `... with this file` (loads the file open in the editor, `make run FILE=...`) and
+`... (make variables)` do the same without the debugger. A core adds tasks of its own to `.vscode/tasks.json`
+with a label that starts with `core:` (inputs with an id that starts with `core`); `mister-sync` keeps those and
+replaces the rest. `launch.json` belongs to the core.
+
 For a SystemVerilog formatter and go-to-definition add Verible (`yay -S verible-bin`, on a Mac
 `brew install chipsalliance/verible/verible`).
 
@@ -115,7 +121,19 @@ need a new test bench: add `core.mk`, take `Makefile`, `tools/`, `sim/lib/` and 
 (`mister-sync --apply`), and name the old test bench and test runner in `core.mk` (`SIM_TB`, `TEST_CMD`,
 `RUN_CMD`, `WAVE_CMD`, `SIM_EXTRA`, `SIM_DEPS_EXTRA`; rules for generated sources and small test benches go to
 `sim/gen.mk`). A core whose releases live in a separate public repository sets `RELEASE_REPO` and `DB_SCRIPTS`.
-`core.mk` of the skeleton lists all of these.
+`core.mk` of the skeleton lists all of these, with `CHECK_CMD`, `TEST_HELP`, `RUN_HELP`, `WAVE_HELP`,
+`CLEAN_EXTRA`. A test bench with its own main loop gets the live window from `msim::Window` in
+`sim/lib/mister_sim.h` (it needs no `Sim`). Warnings of `make lint` that the core accepts go to `sim/lint.vlt`,
+by file and rule. **The move is finished when `make check` and `make lint` pass on every computer the core is
+worked on** (`make check`: the tools, the simulator, the short tests); say in the commit where they were run.
+
+## Sharing the MiSTer
+
+`deploy`, `keys`, `put`, `live` and `menu` work only when the MiSTer shows its menu or this very core, and
+`shot` only when this very core runs. Sessions that use the kit also claim the MiSTer: the first of these
+commands leaves `/tmp/mister-kit.lock` on it (core@computer), `make menu` removes it, and another session's claim
+younger than 4 hours stops the commands. `make status` shows both. Cores with scripts of their own do not know
+the claim. `FORCE=1` overrides everything; use it only when the MiSTer is yours.
 
 ## Tested
 
@@ -132,4 +150,10 @@ the report worked; Quartus itself found nothing to recompile, because paul had c
 VS Code: the extensions installed on both computers; on paul the task list was seen in VS Code (all tasks of the
 skeleton and the three user tasks). Not tried: running the tasks and the debugger from inside VS Code, VS Code on
 the Mac beyond installing the extensions, `make run` and `make debug` on the Mac.
+Second round (2026-12-27, after the Elwro session tried every target on the Mac): `msim::Window` in a window on
+a hidden display on paul (keys arrive, F12 saves the picture); the claim on the MiSTer against a stand-in (second
+session refused, old claim replaced, two sessions at once: one wins, `menu` frees); `keys` with quotes in the
+text; `make check`; `mister-sync` keeping `core:` tasks. On the real MiSTer only `status` and the refusals were
+run in this round, because other cores were running. Not tried: `msim::Window` on the Mac, the new F5
+configurations inside VS Code.
 Not tested at all: `db.json` with a real GitHub repository and the Downloader.

@@ -30,8 +30,11 @@ LINT_EXTRA =
 #   SIM_TB = sim/tb.cpp            the C++ test bench
 #   SIM_DEPS_EXTRA =               more files the simulator depends on
 #   TRACE_VFLAGS =                 extra Verilator options of the build with waveforms
-#   TEST_CMD = ...                 what "make test" runs (default: pytest in sim/)
-#   RUN_CMD = ...                  what "make run" runs (default: the simulator with --window)
-#   WAVE_CMD = ...                 what "make wave" runs before the viewer opens sim/out/wave.fst
+#   TEST_CMD = ...                 what "make test" runs (default: pytest in sim/); may use $(T) and $(ARGS)
+#   RUN_CMD = ...                  what "make run" runs (default: the simulator with --window); may use $(FILE), $(ARGS)
+#   WAVE_CMD = ...                 what "make wave" runs before the viewer opens sim/out/wave.fst; empty = no waveforms
+#   CHECK_CMD = ...                what "make check" runs after building the simulator (default: TEST_CMD)
+#   TEST_HELP = / RUN_HELP = / WAVE_HELP =    the lines of "make help" for these commands
+#   CLEAN_EXTRA = sim/results      more for "make clean" to remove
 #   RELEASE_REPO = ../Name_MiSTer  folder of the public repository that gets releases/ and db.json
 #   DB_SCRIPTS = a.sh b.sh         scripts listed in db.json for the Scripts menu (default: get_*.sh)

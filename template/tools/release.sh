@@ -6,6 +6,7 @@
 . "$(dirname "$0")/common.sh"
 RBF="${1:-$(ls -t "$P"/build/"$NAME"_*.rbf 2>/dev/null | head -1)}"
 [ -f "$RBF" ] || { echo "No build to release: make build"; exit 1; }
+[ -d "$REL" ] || { echo "The release repository $REL is not on this computer: clone it there first. Nothing released."; exit 1; }
 F="$(basename "$RBF")"; mkdir -p "$REL/releases"
 if [ -e "$REL/releases/$F" ]; then
 	cmp -s "$RBF" "$REL/releases/$F" || { echo "releases/$F exists and differs: a released file is never replaced. Build with a new date."; exit 1; }

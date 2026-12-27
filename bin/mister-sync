@@ -1,6 +1,6 @@
 #!/bin/sh
 # mister-sync [--apply] [--sys] [CORE FOLDER]: brings the shared files of a core made by mister-new up to date
-# with mister-kit: Makefile, tools/ (not live_test.sh), sim/lib/, sim/conftest.py, .vscode/ (not launch.json), with --sys also sys/.
+# with mister-kit: Makefile, tools/ (not live_test.sh), sim/lib/, sim/conftest.py, .vscode/ (not launch.json; tasks labelled "core: ..." in tasks.json stay), with --sys also sys/.
 # Without --apply it only shows what differs. Files that belong to the core are never touched.
 K="$(cd "$(dirname "$0")/.." && pwd)"
 APPLY=""; SYS=""; DIR="."
@@ -8,8 +8,31 @@ for a in "$@"; do case "$a" in --apply) APPLY=1;; --sys) SYS=1;; -h|--help) sed 
 [ -f "$DIR/core.mk" ] || { echo "$DIR is not a core made by mister-new (no core.mk)"; exit 1; }
 SHARED="Makefile sim/conftest.py clean.bat $(cd "$K/template" && find sim/lib tools .vscode -type f ! -name live_test.sh ! -name launch.json ! -path '*__pycache__*' | sort)"
 [ -n "$SYS" ] && SHARED="$SHARED $(cd "$K/template" && find sys -type f)"
+# .vscode/tasks.json: tasks of the core itself (label "core: ...") and their inputs (id "core...") are kept
+tasks() { python3 - "$K/template/.vscode/tasks.json" "$DIR/.vscode/tasks.json" "$1" <<'PY'
+import json, os, sys
+kit, core, apply = sys.argv[1:4]
+k = json.load(open(kit))
+try: c = json.load(open(core))
+except (OSError, ValueError): c = {}
+own_t = [t for t in c.get("tasks", []) if str(t.get("label", "")).startswith("core:")]
+own_i = [i for i in c.get("inputs", []) if str(i.get("id", "")).startswith("core")]
+want = dict(k, tasks=k["tasks"] + own_t, inputs=k.get("inputs", []) + own_i)
+if want == c: sys.exit(0)
+if apply:
+    os.makedirs(os.path.dirname(core), exist_ok=True)
+    json.dump(want, open(core, "w"), indent="\t")
+sys.exit(1)
+PY
+}
 n=0
 for f in $SHARED; do
+	if [ "$f" = .vscode/tasks.json ]; then
+		tasks "" && continue
+		n=$((n + 1))
+		if [ -n "$APPLY" ]; then tasks 1; echo "updated $f (tasks named \"core: ...\" kept)"; else echo "differs $f"; fi
+		continue
+	fi
 	cmp -s "$K/template/$f" "$DIR/$f" && continue
 	n=$((n + 1))
 	if [ -n "$APPLY" ]; then mkdir -p "$(dirname "$DIR/$f")" && cp -p "$K/template/$f" "$DIR/$f" && echo "updated $f"

@@ -8,7 +8,7 @@
 //   a script of timed actions               Sim::main(): "200:a,+100:enter,+50:load:file.bin"
 //   sound -> WAV                            Sim::audio_src, --wav
 //   waveforms (FST)                         --fst, in a build made with --trace-fst (make wave)
-//   a window with a live picture and keys   --window, when built with SDL2 (make run)
+//   a window with a live picture and keys   --window, when built with SDL2 (make run); msim::Window without Sim
 //   SD card images (read and write)         SdModel
 //
 // The machine module must have these ports: clk, reset, ce_pix, r, g, b, hblank, vblank. Keys need ps2_key[10:0],
@@ -25,6 +25,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <deque>
 #include <string>
 #include <vector>
 #ifdef WITH_SDL
@@ -106,6 +107,109 @@ inline std::string char_key(char c) {
 	if (const char *p = c ? strchr(shifted, c) : nullptr) return std::string("+") + plain[p - shifted];
 	return "";
 }
+
+// ---------------------------------------------------------------------------------------------- window
+// A live window, usable without Sim (a core with a test bench of its own shows its picture with it):
+//   msim::Window win;                       // win.scale, win.name, win.fps (speed limit; 0 = none)
+//   per frame:  win.show(rgb, w, h, machine_ms);   // the size may change between frames
+//               msim::KeyChange k; while (win.next_key(k)) ...   // one PS/2 change at a time: k.code, k.down
+//               if (win.quit) stop;
+//   between frames, when none arrives for long: win.poll();
+// F12 is not passed on: it saves the picture shown (window.png), like the screenshot of the MiSTer.
+struct KeyChange { int code; bool down; };
+#ifdef WITH_SDL
+inline int sdl_ps2(SDL_Scancode s) {
+	if (s >= SDL_SCANCODE_A && s <= SDL_SCANCODE_Z) return ps2_code(std::string(1, char('a' + s - SDL_SCANCODE_A)));
+	if (s >= SDL_SCANCODE_1 && s <= SDL_SCANCODE_9) return ps2_code(std::string(1, char('1' + s - SDL_SCANCODE_1)));
+	if (s >= SDL_SCANCODE_F1 && s <= SDL_SCANCODE_F12) return ps2_code("f" + std::to_string(1 + s - SDL_SCANCODE_F1));
+	static const std::map<int, const char *> m = {
+		{SDL_SCANCODE_0, "0"}, {SDL_SCANCODE_RETURN, "enter"}, {SDL_SCANCODE_ESCAPE, "esc"}, {SDL_SCANCODE_BACKSPACE, "bksp"},
+		{SDL_SCANCODE_TAB, "tab"}, {SDL_SCANCODE_SPACE, "space"}, {SDL_SCANCODE_MINUS, "-"}, {SDL_SCANCODE_EQUALS, "="},
+		{SDL_SCANCODE_LEFTBRACKET, "["}, {SDL_SCANCODE_RIGHTBRACKET, "]"}, {SDL_SCANCODE_BACKSLASH, "\\"},
+		{SDL_SCANCODE_SEMICOLON, ";"}, {SDL_SCANCODE_APOSTROPHE, "'"}, {SDL_SCANCODE_GRAVE, "`"}, {SDL_SCANCODE_COMMA, "comma"},
+		{SDL_SCANCODE_PERIOD, "."}, {SDL_SCANCODE_SLASH, "/"}, {SDL_SCANCODE_CAPSLOCK, "caps"}, {SDL_SCANCODE_LSHIFT, "shift"},
+		{SDL_SCANCODE_RSHIFT, "rshift"}, {SDL_SCANCODE_LCTRL, "ctrl"}, {SDL_SCANCODE_RCTRL, "rctrl"}, {SDL_SCANCODE_LALT, "alt"},
+		{SDL_SCANCODE_RALT, "ralt"}, {SDL_SCANCODE_UP, "up"}, {SDL_SCANCODE_DOWN, "down"}, {SDL_SCANCODE_LEFT, "left"},
+		{SDL_SCANCODE_RIGHT, "right"}, {SDL_SCANCODE_HOME, "home"}, {SDL_SCANCODE_END, "end"}, {SDL_SCANCODE_PAGEUP, "pgup"},
+		{SDL_SCANCODE_PAGEDOWN, "pgdn"}, {SDL_SCANCODE_INSERT, "ins"}, {SDL_SCANCODE_DELETE, "del"},
+		{SDL_SCANCODE_KP_0, "kp0"}, {SDL_SCANCODE_KP_1, "kp1"}, {SDL_SCANCODE_KP_2, "kp2"}, {SDL_SCANCODE_KP_3, "kp3"},
+		{SDL_SCANCODE_KP_4, "kp4"}, {SDL_SCANCODE_KP_5, "kp5"}, {SDL_SCANCODE_KP_6, "kp6"}, {SDL_SCANCODE_KP_7, "kp7"},
+		{SDL_SCANCODE_KP_8, "kp8"}, {SDL_SCANCODE_KP_9, "kp9"}, {SDL_SCANCODE_KP_PERIOD, "kp."}, {SDL_SCANCODE_KP_PLUS, "kp+"},
+		{SDL_SCANCODE_KP_MINUS, "kp-"}, {SDL_SCANCODE_KP_MULTIPLY, "kp*"}, {SDL_SCANCODE_KP_DIVIDE, "kp/"}, {SDL_SCANCODE_KP_ENTER, "kpenter"},
+	};
+	auto it = m.find(s);
+	return it == m.end() ? -1 : ps2_code(it->second);
+}
+struct Window {
+	int scale = 2;
+	double fps = 60;
+	std::string name = "MiSTer core simulator";
+	bool quit = false;
+	std::deque<KeyChange> keys;
+	~Window() { if (started) SDL_Quit(); }
+	// false when the window cannot be made
+	bool show(const uint8_t *rgb, int w, int h, double machine_ms = -1) {
+		if (!started) {
+			if (SDL_Init(SDL_INIT_VIDEO)) { printf("SDL: %s\n", SDL_GetError()); quit = true; return false; }
+			started = true; t0 = last = SDL_GetTicks();
+		}
+		if (w != shown.w || h != shown.h) {
+			if (!win) {
+				win = SDL_CreateWindow(name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w * scale, h * scale, SDL_WINDOW_RESIZABLE);
+				ren = win ? SDL_CreateRenderer(win, -1, 0) : nullptr;
+				if (!ren) { printf("SDL: %s\n", SDL_GetError()); quit = true; return false; }
+			} else SDL_SetWindowSize(win, w * scale, h * scale);
+			if (tex) SDL_DestroyTexture(tex);
+			tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, w, h);
+			shown.w = w; shown.h = h;
+		}
+		shown.rgb.assign(rgb, rgb + (size_t)w * h * 3);
+		SDL_UpdateTexture(tex, nullptr, rgb, w * 3);
+		SDL_RenderClear(ren); SDL_RenderCopy(ren, tex, nullptr, nullptr); SDL_RenderPresent(ren);
+		uint32_t now = SDL_GetTicks(), frame_ms = fps > 0 ? uint32_t(1000 / fps) : 0;
+		if (now - last < frame_ms) SDL_Delay(frame_ms - (now - last));      // never faster than the real machine
+		last = SDL_GetTicks();
+		if (machine_ms >= 0 && ++count % 30 == 0) {
+			char title[160];
+			snprintf(title, sizeof title, "%s - %.1f s, %.0f%% of real speed", name.c_str(), machine_ms / 1000, machine_ms / (last - t0 + 1) * 100);
+			SDL_SetWindowTitle(win, title);
+		}
+		poll();
+		return true;
+	}
+	void poll() {
+		if (!started) return;
+		SDL_Event e;
+		while (SDL_PollEvent(&e)) {
+			if (e.type == SDL_QUIT) quit = true;
+			if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) && !e.key.repeat) {
+				if (e.key.keysym.scancode == SDL_SCANCODE_F12) { if (e.type == SDL_KEYDOWN && save_png("window.png", shown)) printf("saved window.png\n"); continue; }
+				int c = sdl_ps2(e.key.keysym.scancode);
+				if (c >= 0) keys.push_back({c, e.type == SDL_KEYDOWN});
+			}
+		}
+	}
+	bool next_key(KeyChange &k) { if (keys.empty()) return false; k = keys.front(); keys.pop_front(); return true; }
+private:
+	SDL_Window *win = nullptr;
+	SDL_Renderer *ren = nullptr;
+	SDL_Texture *tex = nullptr;
+	Frame shown;
+	bool started = false;
+	uint32_t t0 = 0, last = 0;
+	uint64_t count = 0;
+};
+#else
+struct Window {
+	int scale = 2;
+	double fps = 60;
+	std::string name;
+	bool quit = false;
+	bool show(const uint8_t *, int, int, double = -1) { if (!quit) printf("this build has no window: install SDL2 and build again\n"); quit = true; return false; }
+	void poll() {}
+	bool next_key(KeyChange &) { return false; }
+};
+#endif
 
 // ---------------------------------------------------------------------------------------------- options
 struct Options {
@@ -398,81 +502,23 @@ private:
 	}
 
 	// --- window
-#ifdef WITH_SDL
-	static int sdl_ps2(SDL_Scancode s) {
-		if (s >= SDL_SCANCODE_A && s <= SDL_SCANCODE_Z) return ps2_code(std::string(1, char('a' + s - SDL_SCANCODE_A)));
-		if (s >= SDL_SCANCODE_1 && s <= SDL_SCANCODE_9) return ps2_code(std::string(1, char('1' + s - SDL_SCANCODE_1)));
-		if (s >= SDL_SCANCODE_F1 && s <= SDL_SCANCODE_F12) return ps2_code("f" + std::to_string(1 + s - SDL_SCANCODE_F1));
-		static const std::map<int, const char *> m = {
-			{SDL_SCANCODE_0, "0"}, {SDL_SCANCODE_RETURN, "enter"}, {SDL_SCANCODE_ESCAPE, "esc"}, {SDL_SCANCODE_BACKSPACE, "bksp"},
-			{SDL_SCANCODE_TAB, "tab"}, {SDL_SCANCODE_SPACE, "space"}, {SDL_SCANCODE_MINUS, "-"}, {SDL_SCANCODE_EQUALS, "="},
-			{SDL_SCANCODE_LEFTBRACKET, "["}, {SDL_SCANCODE_RIGHTBRACKET, "]"}, {SDL_SCANCODE_BACKSLASH, "\\"},
-			{SDL_SCANCODE_SEMICOLON, ";"}, {SDL_SCANCODE_APOSTROPHE, "'"}, {SDL_SCANCODE_GRAVE, "`"}, {SDL_SCANCODE_COMMA, "comma"},
-			{SDL_SCANCODE_PERIOD, "."}, {SDL_SCANCODE_SLASH, "/"}, {SDL_SCANCODE_CAPSLOCK, "caps"}, {SDL_SCANCODE_LSHIFT, "shift"},
-			{SDL_SCANCODE_RSHIFT, "rshift"}, {SDL_SCANCODE_LCTRL, "ctrl"}, {SDL_SCANCODE_RCTRL, "rctrl"}, {SDL_SCANCODE_LALT, "alt"},
-			{SDL_SCANCODE_RALT, "ralt"}, {SDL_SCANCODE_UP, "up"}, {SDL_SCANCODE_DOWN, "down"}, {SDL_SCANCODE_LEFT, "left"},
-			{SDL_SCANCODE_RIGHT, "right"}, {SDL_SCANCODE_HOME, "home"}, {SDL_SCANCODE_END, "end"}, {SDL_SCANCODE_PAGEUP, "pgup"},
-			{SDL_SCANCODE_PAGEDOWN, "pgdn"}, {SDL_SCANCODE_INSERT, "ins"}, {SDL_SCANCODE_DELETE, "del"},
-			{SDL_SCANCODE_KP_0, "kp0"}, {SDL_SCANCODE_KP_1, "kp1"}, {SDL_SCANCODE_KP_2, "kp2"}, {SDL_SCANCODE_KP_3, "kp3"},
-			{SDL_SCANCODE_KP_4, "kp4"}, {SDL_SCANCODE_KP_5, "kp5"}, {SDL_SCANCODE_KP_6, "kp6"}, {SDL_SCANCODE_KP_7, "kp7"},
-			{SDL_SCANCODE_KP_8, "kp8"}, {SDL_SCANCODE_KP_9, "kp9"}, {SDL_SCANCODE_KP_PERIOD, "kp."}, {SDL_SCANCODE_KP_PLUS, "kp+"},
-			{SDL_SCANCODE_KP_MINUS, "kp-"}, {SDL_SCANCODE_KP_MULTIPLY, "kp*"}, {SDL_SCANCODE_KP_DIVIDE, "kp/"}, {SDL_SCANCODE_KP_ENTER, "kpenter"},
-		};
-		auto it = m.find(s);
-		return it == m.end() ? -1 : ps2_code(it->second);
-	}
-	// F12 of the window is not passed on: it saves the picture (window.png), like the screenshot of the MiSTer.
 	int run_window(const Options &o) {
-		if (SDL_Init(SDL_INIT_VIDEO)) { printf("SDL: %s\n", SDL_GetError()); return 2; }
-		SDL_Window *win = nullptr;
-		SDL_Renderer *ren = nullptr;
-		SDL_Texture *tex = nullptr;
-		int tw = 0, th = 0;
+		Window win;
+		win.scale = o.scale;
 		uint64_t end = o.ms > 0 && o.ms != 500 ? uint64_t(o.ms * clk_hz / 1000) : ~0ull, shown = 0;
 		uint64_t check = uint64_t(clk_hz / 20000) + 1, idle = uint64_t(clk_hz / 10);
-		uint32_t t0 = SDL_GetTicks(), last = t0;
-		bool quit = false;
-		while (!quit && tick < end && !Verilated::gotFinish()) {
+		while (!win.quit && tick < end && !Verilated::gotFinish()) {
 			uint64_t stop = tick + idle;         // look at the window at least every 0.1 s of machine time
 			while (frames == shown && tick < stop) { if (tick % check == 0 && !due()) return 2; step(); }
 			if (frames != shown && frame.w) {
 				shown = frames;
-				if (frame.w != tw || frame.h != th) {
-					tw = frame.w; th = frame.h;
-					if (!win) {
-						win = SDL_CreateWindow("MiSTer core simulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, tw * o.scale, th * o.scale, SDL_WINDOW_RESIZABLE);
-						ren = SDL_CreateRenderer(win, -1, 0);
-					}
-					if (tex) SDL_DestroyTexture(tex);
-					tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, tw, th);
-				}
-				SDL_UpdateTexture(tex, nullptr, frame.rgb.data(), tw * 3);
-				SDL_RenderClear(ren); SDL_RenderCopy(ren, tex, nullptr, nullptr); SDL_RenderPresent(ren);
-				uint32_t now = SDL_GetTicks();
-				if (now - last < 16) SDL_Delay(16 - (now - last));      // never faster than the real machine
-				last = SDL_GetTicks();
-				if (win && shown % 30 == 0) {
-					char title[96];
-					snprintf(title, sizeof title, "MiSTer core simulator - %.1f s, %.0f%% of real speed", ms() / 1000, ms() / (last - t0 + 1) * 100);
-					SDL_SetWindowTitle(win, title);
-				}
-			}
-			SDL_Event e;
-			while (SDL_PollEvent(&e)) {
-				if (e.type == SDL_QUIT) quit = true;
-				if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) && !e.key.repeat) {
-					if (e.key.keysym.scancode == SDL_SCANCODE_F12) { if (e.type == SDL_KEYDOWN && save_png("window.png", frame)) printf("saved window.png\n"); continue; }
-					int c = sdl_ps2(e.key.keysym.scancode);
-					if (c >= 0) { key(c, e.type == SDL_KEYDOWN); steps(4); }
-				}
-			}
+				if (!win.show(frame.rgb.data(), frame.w, frame.h, ms())) return 2;
+			} else win.poll();
+			KeyChange k;
+			while (win.next_key(k)) { key(k.code, k.down); steps(4); }
 		}
-		SDL_Quit();
 		return 0;
 	}
-#else
-	int run_window(const Options &) { printf("this build has no window: install SDL2 and build again\n"); return 2; }
-#endif
 };
 
 // ---------------------------------------------------------------------------------------------- SD card

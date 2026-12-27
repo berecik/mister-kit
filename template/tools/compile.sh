@@ -16,7 +16,7 @@ N="$LOWER-compile"
 SRC="--exclude db --exclude incremental_db --exclude output_files --exclude build_id.v"
 if [ -n "$BUILD_HOST" ]; then
 	RB=".cache/$LOWER-build"                          # on the build host, under its home folder
-	on() { ssh -o BatchMode=yes "$BUILD_HOST" "$@"; }
+	on() { ssh -o BatchMode=yes -o LogLevel=ERROR "$BUILD_HOST" "$@"; }
 	WHERE=" on $BUILD_HOST"
 	on "mkdir -p $RB && docker image inspect $QUARTUS_IMAGE >/dev/null" || { echo "$BUILD_HOST does not answer over ssh or has no docker image $QUARTUS_IMAGE"; exit 1; }
 else
@@ -29,9 +29,9 @@ fi
 trap 'on "docker stop -t 3 $N" >/dev/null 2>&1' INT TERM
 START=$(date +%s)
 if [ -n "$BUILD_HOST" ]; then
-	rsync -a --delete $SRC "$P/sys" "$P/rtl" "$P/$NAME".q?f "$P/$NAME".s* "$P/files.qip" "$BUILD_HOST:$RB/" || exit 1
+	rsync -a -e "ssh -o LogLevel=ERROR" --delete $SRC "$P/sys" "$P/rtl" "$P/$NAME".q?f "$P/$NAME".s* "$P/files.qip" "$BUILD_HOST:$RB/" || exit 1
 	on "docker run --rm --name $N -u \$(id -u):\$(id -g) -e HOME=/tmp -v \$HOME/$RB:/w -w /w $QUARTUS_IMAGE quartus_sh --flow compile $NAME" > "$P/build/compile.log" 2>&1; W=$?
-	rm -rf "$B/output_files"; rsync -a "$BUILD_HOST:$RB/output_files" "$B/" 2>/dev/null
+	rm -rf "$B/output_files"; rsync -a -e "ssh -o LogLevel=ERROR" "$BUILD_HOST:$RB/output_files" "$B/" 2>/dev/null
 else
 	rsync -a --delete $SRC "$P/sys" "$P/rtl" "$P/$NAME".q?f "$P/$NAME".s* "$P/files.qip" "$B/" || exit 1
 	docker run --rm --name "$N" -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$B":/w -w /w "$QUARTUS_IMAGE" quartus_sh --flow compile "$NAME" > "$P/build/compile.log" 2>&1; W=$?

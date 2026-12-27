@@ -31,6 +31,13 @@ Rzeczy, które raz kosztowały czas. Każda ma swoje miejsce w zestawie, żeby n
 - **Ścieżki w `$readmemh`** Quartus liczy od folderu projektu, więc symulator zawsze startuje z folderu projektu
   (robią to Makefile i `simtest.py`).
 
+- **Wątki Verilatora nie pomagają przy projekcie tej wielkości**: model Elwro (Z80 z układami) liczył 100 klatek
+  14 s na jednym wątku, 17 s z `--threads 2` i 20 s z `--threads 4` (Apple M). Powolny model w oknie ratuje
+  zapisany stan po starcie (`--savable`), tworzony od nowa, gdy symulator jest nowszy niż plik.
+- **Rdzeń przeniesiony z Linuksa może się gdzie indziej nie skompilować**: wywołania tylko linuksowe
+  (`SOCK_NONBLOCK`, `SOCK_CLOEXEC`, `accept4`) zatrzymały symulator Elwro na macOS, choć wszystkie narzędzia
+  były. Wykrywa to `make check` na każdym komputerze; `mister-doctor` sprawdza tylko narzędzia.
+
 ## Kompilacja
 - **Nigdy nie dodawaj plików w oknie Quartusa**: przepisuje `.qsf`. Źródła wpisuje się ręcznie do `files.qip`.
 - **Kompiluj kopię.** Dwie kompilacje w jednym folderze psują sobie `.qsf`; `tools/compile.sh` kopiuje projekt

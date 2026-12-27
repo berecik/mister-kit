@@ -79,6 +79,29 @@
 			}
 		},
 		{
+			"label": "sim: check that the core works on this computer",
+			"type": "shell",
+			"command": "make check",
+			"problemMatcher": [
+				{
+					"owner": "verilator",
+					"fileLocation": [
+						"relative",
+						"${workspaceFolder}"
+					],
+					"pattern": {
+						"regexp": "^%(Error|Warning)(?:-[A-Z0-9_]+)?: ([^:\\s]+):(\\d+):(\\d+): (.*)$",
+						"severity": 1,
+						"file": 2,
+						"line": 3,
+						"column": 4,
+						"message": 5
+					}
+				},
+				"$gcc"
+			]
+		},
+		{
 			"label": "sim: test one (name)",
 			"type": "shell",
 			"command": "make test T=${input:test}",
@@ -91,9 +114,15 @@
 			"problemMatcher": []
 		},
 		{
-			"label": "sim: run in a window (arguments)",
+			"label": "sim: run in a window with this file",
 			"type": "shell",
-			"command": "make run ARGS='${input:args}'",
+			"command": "make run FILE='${file}'",
+			"problemMatcher": []
+		},
+		{
+			"label": "sim: run in a window (make variables)",
+			"type": "shell",
+			"command": "make run ${input:runvars}",
 			"problemMatcher": []
 		},
 		{
@@ -241,14 +270,8 @@
 		{
 			"id": "test",
 			"type": "promptString",
-			"description": "Test name or part of it (pytest -k)",
-			"default": "keyboard"
-		},
-		{
-			"id": "args",
-			"type": "promptString",
-			"description": "Simulator arguments (sim/obj_dir/sim --help lists them)",
-			"default": "--strip"
+			"description": "Name of the test (make test T=name)",
+			"default": ""
 		},
 		{
 			"id": "date",
@@ -266,6 +289,12 @@
 			"type": "promptString",
 			"description": "Text to type; {enter} {f12} {esc} {right} {wait} {alt+b} ...",
 			"default": "{f12}"
+		},
+		{
+			"id": "runvars",
+			"type": "promptString",
+			"description": "Variables for make run, as make help shows them: ARGS=... FILE=... (empty = none)",
+			"default": ""
 		}
 	]
 }

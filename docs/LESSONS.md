@@ -31,6 +31,14 @@ Things that cost time once. Each has a place in the kit, so it should not cost t
 - **Paths in `$readmemh`** are relative to the project folder for Quartus, so the simulator is always started
   from the project folder (the Makefile and `simtest.py` do that).
 
+- **Verilator threads do not help a design of this size**: the Elwro model (a Z80 with its peripherals) ran 100
+  frames in 14 s on one thread, 17 s with `--threads 2` and 20 s with `--threads 4` (Apple M-series). What makes
+  a slow model pleasant in a window is a saved state after the boot (`--savable`), made again when the simulator
+  is newer than the file.
+- **A core moved from Linux may not compile elsewhere**: Linux-only calls (`SOCK_NONBLOCK`, `SOCK_CLOEXEC`,
+  `accept4`) stopped the Elwro simulator on macOS although every tool was there. `make check` on each computer
+  finds that; `mister-doctor` checks tools only.
+
 ## Compilation
 - **Never add files in the Quartus window**: it rewrites the `.qsf`. Sources go into `files.qip` by hand.
 - **Compile a copy.** Two compilations in one folder spoil each other's `.qsf`; `tools/compile.sh` copies the

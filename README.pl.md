@@ -90,6 +90,12 @@ i „Tasks: Run Task”), w grupach `sim:`, `Quartus:`, `MiSTer:`, `release:`, `
 F5 debuguje stanowisko testowe. `make wave` uruchomione z zadania otwiera przebiegi w VaporView.
 Twój `settings.json` i skróty klawiszowe nie są ruszane.
 
+Z żywym ekranem: pod F5 są „Run the core in a window” i „Debug the core in a window”; zadania
+`sim: run in a window`, `... with this file` (wczytuje plik otwarty w edytorze, `make run FILE=...`)
+i `... (make variables)` robią to samo bez debuggera. Rdzeń dodaje własne zadania do `.vscode/tasks.json`
+z etykietą zaczynającą się od `core:` (wejścia z identyfikatorem zaczynającym się od `core`); `mister-sync` je
+zostawia, a resztę wymienia. `launch.json` należy do rdzenia.
+
 Formatowanie SystemVeriloga i skok do definicji daje Verible (`yay -S verible-bin`, na Macu
 `brew install chipsalliance/verible/verible`).
 
@@ -118,7 +124,20 @@ wymaga nowego stanowiska testowego: dodaj `core.mk`, weź `Makefile`, `tools/`, 
 (`mister-sync --apply`) i wskaż w `core.mk` stare stanowisko i program testów (`SIM_TB`, `TEST_CMD`, `RUN_CMD`,
 `WAVE_CMD`, `SIM_EXTRA`, `SIM_DEPS_EXTRA`; reguły dla generowanych źródeł i małych stanowisk testowych idą do
 `sim/gen.mk`). Rdzeń, którego wydania są w osobnym publicznym repozytorium, ustawia `RELEASE_REPO` i `DB_SCRIPTS`.
-Wszystkie te zmienne wymienia `core.mk` szkieletu.
+Wszystkie te zmienne wymienia `core.mk` szkieletu, razem z `CHECK_CMD`, `TEST_HELP`, `RUN_HELP`, `WAVE_HELP`,
+`CLEAN_EXTRA`. Stanowisko testowe z własną pętlą główną dostaje żywe okno z `msim::Window`
+w `sim/lib/mister_sim.h` (nie wymaga `Sim`). Ostrzeżenia `make lint`, które rdzeń akceptuje, idą do
+`sim/lint.vlt`, według pliku i reguły. **Przeniesienie jest skończone, gdy `make check` i `make lint` przechodzą
+na każdym komputerze, na którym pracuje się nad rdzeniem** (`make check`: narzędzia, symulator, krótkie testy);
+w opisie commitu napisz, gdzie je uruchomiono.
+
+## Wspólny MiSTer
+
+`deploy`, `keys`, `put`, `live` i `menu` działają tylko wtedy, gdy MiSTer pokazuje menu albo ten sam rdzeń,
+a `shot` tylko wtedy, gdy działa ten sam rdzeń. Sesje używające zestawu dodatkowo zajmują MiSTera: pierwsze
+z tych poleceń zostawia na nim `/tmp/mister-kit.lock` (rdzeń@komputer), `make menu` go usuwa, a zajęcie przez
+inną sesję młodsze niż 4 godziny zatrzymuje polecenia. `make status` pokazuje jedno i drugie. Rdzenie
+z własnymi skryptami nie znają tego zajęcia. `FORCE=1` omija wszystko; używaj tylko wtedy, gdy MiSTer jest twój.
 
 ## Sprawdzone
 
@@ -135,4 +154,10 @@ i raport zadziałały; sam Quartus nie miał nic do ponownej kompilacji, bo paul
 VS Code: rozszerzenia zainstalowane na obu komputerach; na paulu lista zadań była widziana w VS Code (wszystkie
 zadania szkieletu i trzy zadania użytkownika). Nie wypróbowane: uruchamianie zadań i debuggera z VS Code, VS Code
 na Macu poza instalacją rozszerzeń, `make run` i `make debug` na Macu.
+Druga runda (2026-12-27, po tym jak sesja Elwro wypróbowała każdy cel na Macu): `msim::Window` w oknie na
+ukrytym ekranie na paulu (klawisze dochodzą, F12 zapisuje obraz); zajmowanie MiSTera na atrapie (druga sesja
+odrzucona, stare zajęcie zastąpione, dwie sesje naraz: jedna wygrywa, `menu` zwalnia); `keys` z cudzysłowami
+w tekście; `make check`; `mister-sync` zachowujący zadania `core:`. Na prawdziwym MiSTerze w tej rundzie
+uruchomiono tylko `status` i odmowy, bo działały inne rdzenie. Nie wypróbowane: `msim::Window` na Macu, nowe
+konfiguracje F5 w VS Code.
 Wcale nie sprawdzone: `db.json` z prawdziwym repozytorium GitHub i Downloaderem.
