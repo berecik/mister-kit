@@ -5,6 +5,7 @@
 		"ms-python.python",
 		"ms-python.debugpy",
 		"vadimcn.vscode-lldb",
-		"lramseyer.vaporview"
+		"lramseyer.vaporview",
+		"actboy168.tasks"
 	]
 }

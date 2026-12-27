@@ -1,6 +1,7 @@
 #!/bin/sh
 # mister-vscode [--open FOLDER]: prepares Visual Studio Code on this computer for work with mister-kit.
-#   - installs the extensions the cores use (SystemVerilog, clangd, Python, CodeLLDB, VaporView)
+#   - installs the extensions the cores use (SystemVerilog, clangd, Python, CodeLLDB, VaporView, and Tasks: buttons
+#     in the status bar for the main actions of a core)
 #   - adds two tasks that are there in every window (Terminal > Run Task): "MiSTer kit: new core" and
 #     "MiSTer kit: check this computer"; the tasks of a core itself are in its .vscode/tasks.json
 #   --open FOLDER  only open that folder in VS Code (used by the "new core" task)
@@ -13,7 +14,7 @@ case "$1" in
 	-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
 esac
 HAVE="$("$CODE" --list-extensions 2>/dev/null | tr A-Z a-z)"
-for x in mshr-h.veriloghdl llvm-vs-code-extensions.vscode-clangd ms-python.python ms-python.debugpy vadimcn.vscode-lldb lramseyer.vaporview; do
+for x in mshr-h.veriloghdl llvm-vs-code-extensions.vscode-clangd ms-python.python ms-python.debugpy vadimcn.vscode-lldb lramseyer.vaporview actboy168.tasks; do
 	if echo "$HAVE" | grep -qx "$x"; then echo "  ok         $x"
 	elif "$CODE" --install-extension "$x" >/dev/null 2>&1; then echo "  installed  $x"
 	else echo "  FAILED     $x"; fi
@@ -43,9 +44,13 @@ if os.path.exists(path) and open(path).read().strip():
         print(f"  skipped    {path} has comments or is not plain JSON: add the tasks by hand (see bin/mister-vscode)")
         sys.exit(0)
 doc.setdefault("version", "2.0.0")
+for t in mine: t["options"] = {"statusbar": {"hide": True}}   # no buttons for these in every window
 doc["tasks"] = [t for t in doc.get("tasks", []) if not str(t.get("label", "")).startswith("MiSTer kit: ")] + mine
 doc["inputs"] = [i for i in doc.get("inputs", []) if i.get("id") not in ("misterName", "misterParts")] + inputs
 json.dump(doc, open(path, "w"), indent="\t")
 print(f"  tasks      {path}")
 PY
-echo "Open a core with: code FOLDER   (or File > Open Folder), then Terminal > Run Task."
+echo "Open a core with: code FOLDER   (or File > Open Folder). The main actions are buttons in the status bar"
+echo "(Sim, Test, Run, Lint, Quartus, MiSTer, Deploy, Shot, Live, Menu), all of them in Terminal > Run Task, F5 runs"
+echo "the core in a window. The Tasks extension shows the tasks of your other projects as buttons too; to stop"
+echo "that, put \"tasks.statusbar.default.hide\": true in your user settings."

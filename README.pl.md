@@ -80,14 +80,19 @@ w Pythonie i przebiegi, a VS Code jest edytorem, w którym wszystkie cztery rzec
 - instaluje rozszerzenia: SystemVerilog ze sprawdzaniem Verilatorem w trakcie pisania (`mshr-h.veriloghdl`),
   C++ przez clangd (`llvm-vs-code-extensions.vscode-clangd`; zestaw pisze `compile_commands.json`), Python
   z pytestem w panelu testów (`ms-python.python`, `ms-python.debugpy`), debugger stanowiska testowego
-  (`vadimcn.vscode-lldb`), przebiegi w samym edytorze (`lramseyer.vaporview`);
+  (`vadimcn.vscode-lldb`), przebiegi w samym edytorze (`lramseyer.vaporview`), przyciski zadań na pasku stanu
+  (`actboy168.tasks`);
 - dodaje trzy zadania dostępne w każdym oknie: **MiSTer kit: new core** (pyta o nazwę i części, potem otwiera
   nowy rdzeń), **MiSTer kit: check this computer**, **MiSTer kit: open the kit**.
 
 Każdy rdzeń ma własne ustawienie w `.vscode/`: każdy cel `make` jest zadaniem (Terminal > Run Task albo F1
 i „Tasks: Run Task”), w grupach `sim:`, `Quartus:`, `MiSTer:`, `release:`, `kit:`. Ctrl+Shift+B buduje symulator,
 „Run Test Task” uruchamia testy w symulatorze; błędy Verilatora i kompilatora C++ trafiają do panelu Problems.
-F5 debuguje stanowisko testowe. `make wave` uruchomione z zadania otwiera przebiegi w VaporView.
+Najważniejsze czynności są też przyciskami na pasku stanu u dołu okna: **Sim, Test, Run, Lint, Quartus, MiSTer,
+Deploy, Shot, Live, Menu** (rdzeń dodaje własne zadaniem `core: ...`, które ma
+`"options": {"statusbar": {"hide": false, "label": "..."}}`). F5 uruchamia rdzeń w oknie; pozostałe pozycje
+Run and Debug służą do debugowania. Rozszerzenie z przyciskami pokazuje jako przyciski także zadania innych
+projektów; jeśli tego nie chcesz, wpisz `"tasks.statusbar.default.hide": true` w ustawieniach użytkownika. `make wave` uruchomione z zadania otwiera przebiegi w VaporView.
 Twój `settings.json` i skróty klawiszowe nie są ruszane.
 
 Z żywym ekranem: pod F5 są „Run the core in a window” i „Debug the core in a window”; zadania
@@ -162,4 +167,9 @@ odrzucona, stare zajęcie zastąpione, dwie sesje naraz: jedna wygrywa, `menu` z
 w tekście; `make check`; `mister-sync` zachowujący zadania `core:`. Na prawdziwym MiSTerze w tej rundzie
 uruchomiono tylko `status` i odmowy, bo działały inne rdzenie. Nie wypróbowane: `msim::Window` na Macu, nowe
 konfiguracje F5 w VS Code.
+Trzecia runda (2026-12-27, na Macu, ze szkieletem i rdzeniem Elwro): `make check`, `make lint` i `make run`
+szkieletu; `msim::Window` na macOS, w szkielecie i we własnej pętli głównej Elwro z obrazem zmieniającym rozmiar
+(klawisze ze skryptu; nikt nie pisał ręcznie); `make live` z Elwro na prawdziwym MiSTerze, pierwsze prawdziwe
+użycie rezerwacji; dodano przyciski na pasku stanu i zainstalowano rozszerzenie. Nie wypróbowane: klikanie
+przycisków i F5 w VS Code.
 Wcale nie sprawdzone: `db.json` z prawdziwym repozytorium GitHub i Downloaderem.

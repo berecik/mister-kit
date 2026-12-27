@@ -26,6 +26,13 @@
 			"group": {
 				"kind": "build",
 				"isDefault": true
+			},
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(tools) Sim",
+					"detail": "make sim: build the simulator"
+				}
 			}
 		},
 		{
@@ -76,6 +83,13 @@
 			"group": {
 				"kind": "test",
 				"isDefault": true
+			},
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(beaker) Test",
+					"detail": "make test: the simulator tests"
+				}
 			}
 		},
 		{
@@ -111,7 +125,14 @@
 			"label": "sim: run in a window",
 			"type": "shell",
 			"command": "make run",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(play) Run",
+					"detail": "make run: the core in a window, keys from this keyboard"
+				}
+			}
 		},
 		{
 			"label": "sim: run in a window with this file",
@@ -161,7 +182,14 @@
 						"message": 5
 					}
 				}
-			]
+			],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(checklist) Lint",
+					"detail": "make lint: strict Verilator check"
+				}
+			}
 		},
 		{
 			"label": "sim: clean",
@@ -173,7 +201,14 @@
 			"label": "Quartus: build",
 			"type": "shell",
 			"command": "make build",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(circuit-board) Quartus",
+					"detail": "make build: compile for the FPGA and print the timing report"
+				}
+			}
 		},
 		{
 			"label": "Quartus: build with a date",
@@ -191,19 +226,40 @@
 			"label": "MiSTer: status",
 			"type": "shell",
 			"command": "make status",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(question) MiSTer",
+					"detail": "make status: which core runs on the MiSTer and who has claimed it"
+				}
+			}
 		},
 		{
 			"label": "MiSTer: deploy the newest build",
 			"type": "shell",
 			"command": "make deploy",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(cloud-upload) Deploy",
+					"detail": "make deploy: copy the newest build to the MiSTer and start it"
+				}
+			}
 		},
 		{
 			"label": "MiSTer: screenshot",
 			"type": "shell",
 			"command": "make shot N=${input:shot}",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(device-camera) Shot",
+					"detail": "make shot: screenshot of the MiSTer to build/live/"
+				}
+			}
 		},
 		{
 			"label": "MiSTer: type keys",
@@ -221,13 +277,27 @@
 			"label": "MiSTer: live test",
 			"type": "shell",
 			"command": "make live",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(rocket) Live",
+					"detail": "make live: the live test of this core on the MiSTer"
+				}
+			}
 		},
 		{
 			"label": "MiSTer: back to menu",
 			"type": "shell",
 			"command": "make menu",
-			"problemMatcher": []
+			"problemMatcher": [],
+			"options": {
+				"statusbar": {
+					"hide": false,
+					"label": "$(home) Menu",
+					"detail": "make menu: back to the MiSTer menu, frees it for others"
+				}
+			}
 		},
 		{
 			"label": "release: copy the build and make db.json",

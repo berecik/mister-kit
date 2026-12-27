@@ -1,4 +1,5 @@
 {
+	"tasks.statusbar.default.hide": true,
 	"files.associations": {
 		"*.vh": "verilog",
 		"*.qip": "tcl",

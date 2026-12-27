@@ -78,14 +78,18 @@ a computer (run it once, and again after an update of the kit):
 - installs the extensions: SystemVerilog with Verilator lint as you type (`mshr-h.veriloghdl`), C++ through
   clangd (`llvm-vs-code-extensions.vscode-clangd`; the kit writes `compile_commands.json`), Python with pytest in
   the test panel (`ms-python.python`, `ms-python.debugpy`), a debugger for the test bench (`vadimcn.vscode-lldb`),
-  waveforms inside the editor (`lramseyer.vaporview`);
+  waveforms inside the editor (`lramseyer.vaporview`), buttons in the status bar for tasks (`actboy168.tasks`);
 - adds three tasks that are there in every window: **MiSTer kit: new core** (asks for the name and the parts,
   then opens the new core), **MiSTer kit: check this computer**, **MiSTer kit: open the kit**.
 
 Every core carries its own setup in `.vscode/`: every `make` target is a task (Terminal > Run Task, or F1 and
 "Tasks: Run Task"), grouped as `sim:`, `Quartus:`, `MiSTer:`, `release:`, `kit:`. Ctrl+Shift+B builds the
 simulator, "Run Test Task" runs the simulator tests; errors of Verilator and of the C++ compiler land in the
-Problems panel. F5 debugs the test bench. `make wave` run from a task opens the waveforms in VaporView.
+Problems panel. The main actions are also buttons in the status bar at the bottom: **Sim, Test, Run, Lint,
+Quartus, MiSTer, Deploy, Shot, Live, Menu** (a core adds its own with a `core: ...` task that has
+`"options": {"statusbar": {"hide": false, "label": "..."}}`). F5 runs the core in a window; the other entries of
+Run and Debug debug it. The buttons extension shows the tasks of your other projects as buttons too; put
+`"tasks.statusbar.default.hide": true` in your user settings if you do not want that. `make wave` run from a task opens the waveforms in VaporView.
 Your `settings.json` and key bindings are not touched.
 
 With the live screen: F5 has "Run the core in a window" and "Debug the core in a window"; the tasks
@@ -158,4 +162,9 @@ session refused, old claim replaced, two sessions at once: one wins, `menu` free
 text; `make check`; `mister-sync` keeping `core:` tasks. On the real MiSTer only `status` and the refusals were
 run in this round, because other cores were running. Not tried: `msim::Window` on the Mac, the new F5
 configurations inside VS Code.
+Third round (2026-12-27, on the Mac, with the skeleton and the Elwro core): `make check`, `make lint` and
+`make run` of the skeleton; `msim::Window` on macOS, in the skeleton and in Elwro's own main loop with a picture
+that changes size (scripted keys; nobody typed by hand); `make live` with Elwro on the real MiSTer, the first
+real use of the claim; the status-bar buttons were added and the extension installed. Not tried: clicking the
+buttons and F5 inside VS Code.
 Not tested at all: `db.json` with a real GitHub repository and the Downloader.
