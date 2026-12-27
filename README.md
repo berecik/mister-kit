@@ -126,6 +126,8 @@ need a new test bench: add `core.mk`, take `Makefile`, `tools/`, `sim/lib/` and 
 `sim/lib/mister_sim.h` (it needs no `Sim`). Warnings of `make lint` that the core accepts go to `sim/lint.vlt`,
 by file and rule. **The move is finished when `make check` and `make lint` pass on every computer the core is
 worked on** (`make check`: the tools, the simulator, the short tests); say in the commit where they were run.
+The same for `tools/live_test.sh` of the core: run it once on the real MiSTer and look at its pictures before
+committing it (the first Elwro live test typed BASIC the wrong way and still said "ok").
 
 ## Sharing the MiSTer
 

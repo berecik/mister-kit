@@ -129,7 +129,9 @@ Wszystkie te zmienne wymienia `core.mk` szkieletu, razem z `CHECK_CMD`, `TEST_HE
 w `sim/lib/mister_sim.h` (nie wymaga `Sim`). Ostrzeżenia `make lint`, które rdzeń akceptuje, idą do
 `sim/lint.vlt`, według pliku i reguły. **Przeniesienie jest skończone, gdy `make check` i `make lint` przechodzą
 na każdym komputerze, na którym pracuje się nad rdzeniem** (`make check`: narzędzia, symulator, krótkie testy);
-w opisie commitu napisz, gdzie je uruchomiono.
+w opisie commitu napisz, gdzie je uruchomiono. To samo dotyczy `tools/live_test.sh` rdzenia: uruchom go raz na
+prawdziwym MiSTerze i obejrzyj obrazy przed commitem (pierwszy test Elwro pisał w BASIC-u źle, a mimo to
+zgłaszał „ok”).
 
 ## Wspólny MiSTer
 

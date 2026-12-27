@@ -2,6 +2,8 @@
 # live_test.sh [RBF]: the test of MyCore on the real MiSTer. Starts the build, types, takes screenshots to
 # build/live/ and checks the debug strip in them; puts the MiSTer back in its menu at the end.
 # This file belongs to the core: extend it together with the core. Say in the README what it does not cover.
+# After every change run it once on the real MiSTer and look at the pictures before committing: "ok" only means
+# what check() compares.
 P="$(cd "$(dirname "$0")/.." && pwd)"; cd "$P" || exit 1
 M=tools/mister.sh; fail=0
 check() { # name, wanted strip (10 hex digits, ? = any digit), picture

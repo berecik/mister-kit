@@ -26,6 +26,9 @@ Made from `~/dev/mister-kit` (skeleton, shared tools, lessons from the earlier c
 - Always say what was tested in simulation, what on the real MiSTer, and what not at all.
 - After a change to the build or the test bench, and on every computer the core is worked on: `make check`
   (the tools, the simulator, the short tests) and `make lint`. Say in the commit where they were run.
+- `tools/live_test.sh` is not finished until it has run once on the real MiSTer and its pictures were looked at:
+  a test that only checks that a screenshot exists says "ok" over a syntax error on the screen. Until then say
+  in the README that the live test is untried.
 - The MiSTer is shared with other sessions. The tools refuse to load a core unless `/tmp/CORENAME` is `MENU`
   or this core, and they claim the MiSTer for this session (`make status` shows the claim); never use `FORCE=1`
   unless the user said the MiSTer is yours. Run `make menu` when done: it also gives up the claim.
